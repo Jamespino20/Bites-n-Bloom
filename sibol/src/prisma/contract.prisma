@@ -1,0 +1,161 @@
+// use prisma-8
+// Sibol Cafe: Bites & Blooms — data contract (ELEC1, Batch 2: full admin→client flow)
+// Auth: Auth.js v5, JWT strategy (no adapter tables). App users keyed by email.
+
+enum Role {
+  CUSTOMER
+  STAFF
+  FLORIST
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  CLAIMED
+  CANCELLED
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+}
+
+enum WallNoteStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        String   @id @onCreate(uuid())
+  email     String   @unique
+  name      String?
+  phone     String?
+  role      Role     @default(CUSTOMER)
+  noShows   Int      @default(0)
+  flagged   Boolean  @default(false)
+  orders    Order[]
+  notes     WallNote[]
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model Category {
+  id       String    @id @onCreate(uuid())
+  name     String    @unique
+  position Int       @default(0)
+  products Product[]
+}
+
+model Product {
+  id           String           @id @onCreate(uuid())
+  category     Category         @relation(fields: [categoryId], references: [id])
+  categoryId   String
+  name         String
+  details      String?
+  basePrice    Int // centavos — never floats for money
+  image        String?
+  available    Boolean          @default(true)
+  isSpecial    Boolean          @default(false)
+  variants     ProductVariant[]
+  items        OrderItem[]
+  createdAt    DateTime         @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+}
+
+model ProductVariant {
+  id              String  @id @onCreate(uuid())
+  product         Product @relation(fields: [productId], references: [id])
+  productId       String
+  name            String // e.g. "22oz", "Iced", "Hot"
+  priceAdjustment Int     @default(0) // centavos, can be negative
+}
+
+model Addon {
+  id        String   @id @onCreate(uuid())
+  name      String   @unique
+  price     Int // centavos
+  available Boolean  @default(true)
+  usages    OrderItemAddon[]
+}
+
+model Order {
+  id          String      @id @onCreate(uuid())
+  user        User?       @relation(fields: [userId], references: [id])
+  userId      String?
+  guestName   String?
+  claimCode   String      @unique // SB-XXXX, human-facing
+  claimToken  String      @unique // signed unguessable QR payload reference
+  status      OrderStatus @default(PENDING)
+  total       Int // centavos, server-computed snapshot
+  pickupAt    DateTime?
+  items       OrderItem[]
+  events      OrderEvent[]
+  createdAt   DateTime    @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+}
+
+model OrderItem {
+  id        String   @id @onCreate(uuid())
+  order     Order    @relation(fields: [orderId], references: [id])
+  orderId   String
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String
+  name      String // snapshot at order time
+  unitPrice Int // centavos snapshot (base + variant)
+  quantity  Int     @default(1)
+  note      String?
+  addons    OrderItemAddon[]
+}
+
+model OrderItemAddon {
+  id          String    @id @onCreate(uuid())
+  item        OrderItem @relation(fields: [itemId], references: [id])
+  itemId      String
+  addon       Addon     @relation(fields: [addonId], references: [id])
+  addonId     String
+  name        String // snapshot
+  price       Int // centavos snapshot
+}
+
+model Reservation {
+  id        String            @id @onCreate(uuid())
+  user      User?             @relation(fields: [userId], references: [id])
+  userId    String?
+  name      String
+  contact   String?
+  kind      String            @default("table") // table | bouquet | pickup
+  slotAt    DateTime
+  partySize Int               @default(1)
+  code      String            @unique // confirmation code
+  status    ReservationStatus @default(PENDING)
+  createdAt DateTime          @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model WallNote {
+  id        String         @id @onCreate(uuid())
+  body      String
+  color     String?
+  pseudonym String?
+  status    WallNoteStatus @default(PENDING)
+  author    User?          @relation(fields: [authorId], references: [id])
+  authorId  String?
+  reason    String? // moderation reason when rejected
+  createdAt DateTime       @default(now()) @onCreate(now())
+}
+
+model OrderEvent {
+  id        String      @id @onCreate(uuid())
+  order     Order       @relation(fields: [orderId], references: [id])
+  orderId   String
+  from      OrderStatus?
+  to        OrderStatus
+  actor     String? // user id or "staff:<id>" / "system"
+  createdAt DateTime    @default(now()) @onCreate(now())
+}

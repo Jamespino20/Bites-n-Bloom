@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sibol-green: #2d4a3e;
+  --color-sibol-deep: #20382f;
+  --color-sibol-cream: #f7f2e9;
+  --color-sibol-sand: #efe6d4;
+  --color-sibol-terra: #bb7358;
+  --color-sibol-leaf: #66835d;
+  --color-sibol-pink: #d9879c;
+  --color-sibol-gold: #e4c56e;
+  --font-display: Georgia, "Times New Roman", serif;
+}
+
+body {
+  background: var(--color-sibol-cream);
+  color: #26352e;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
