@@ -1,0 +1,47 @@
+- generic [ref=f2e3]:
+  - generic [ref=f2e4]:
+    - generic [ref=f2e5]: SIBOL CAFE • BITES & BLOOMS • NU BALIWAG
+    - heading [level=1] [ref=f2e6]:
+      - text: Enter the Cafeand watch it
+      - emphasis [ref=f2e7]: grow.
+    - paragraph [ref=f2e8]: A living menu inside a living garden. Dishes, drinks and bouquets, served where growth begins — rendered in dots while the full garden blooms. A deliberate work-in-progress.
+    - generic [ref=f2e9]: 14°57′N 120°54′E — BALIWAG, BULACAN
+    - generic [ref=f2e10]:
+      - button "Enter the Garden ↓" [ref=f2e11] [cursor=pointer]
+      - link "Skip to ordering demo →" [ref=f2e12] [cursor=pointer]:
+        - /url: prototype-cafe.html
+    - generic [ref=f2e13]: You have discovered 0% of the cafe
+  - generic [ref=f2e16]:
+    - button "01 Outdoor / Entrance Brand wall, hours, bloom arch. The cafe exhales. 0%" [ref=f2e17] [cursor=pointer]:
+      - generic [ref=f2e18]: "01"
+      - generic [ref=f2e19]: Outdoor / Entrance
+      - generic [ref=f2e20]: Brand wall, hours, bloom arch. The cafe exhales.
+      - generic [ref=f2e21]: 0%
+    - 'button "02 Main Interior Hotspot hub: counter, blooms, freedom wall. 0%" [ref=f2e22] [cursor=pointer]':
+      - generic [ref=f2e23]: "02"
+      - generic [ref=f2e24]: Main Interior
+      - generic [ref=f2e25]: "Hotspot hub: counter, blooms, freedom wall."
+      - generic [ref=f2e26]: 0%
+    - button "03 Counter / Cashier Chibi Loreen greets. Order, claim, track. 0%" [ref=f2e27] [cursor=pointer]:
+      - generic [ref=f2e28]: "03"
+      - generic [ref=f2e29]: Counter / Cashier
+      - generic [ref=f2e30]: Chibi Loreen greets. Order, claim, track.
+      - generic [ref=f2e31]: 0%
+    - 'button "04 Bites & Blooms Toca-Boca customize: dishes, drinks, bouquets. 0%" [ref=f2e32] [cursor=pointer]':
+      - generic [ref=f2e33]: "04"
+      - generic [ref=f2e34]: Bites & Blooms
+      - generic [ref=f2e35]: "Toca-Boca customize: dishes, drinks, bouquets."
+      - generic [ref=f2e36]: 0%
+    - button "05 Freedom Wall Anonymous notes. Let coffee connect us. 0%" [ref=f2e37] [cursor=pointer]:
+      - generic [ref=f2e38]: "05"
+      - generic [ref=f2e39]: Freedom Wall
+      - generic [ref=f2e40]: Anonymous notes. Let coffee connect us.
+      - generic [ref=f2e41]: 0%
+  - generic [ref=f2e42]:
+    - text: "Dot-field is the WIP art direction: scenes resolve from dots into photography as assets arrive (Counter + Freedom wall live; Outdoor, Interior, Bites & Blooms planting). Reference inspiration:"
+    - link "pendereckisgarden.pl" [ref=f2e43] [cursor=pointer]:
+      - /url: https://pendereckisgarden.pl/en/
+    - text: — chapters, discovery, ambience. Live ordering lives in
+    - link "prototype-cafe.html" [ref=f2e44] [cursor=pointer]:
+      - /url: prototype-cafe.html
+    - text: .

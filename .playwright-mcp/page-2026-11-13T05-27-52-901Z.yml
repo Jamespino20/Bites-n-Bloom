@@ -1,0 +1,76 @@
+- generic [active] [ref=f4e1]:
+  - banner [ref=f4e2]:
+    - heading "NULL ALIBI NUB Confidential — prototype (static)" [level=1] [ref=f4e3]
+    - text: One save, playable mobile + web. Chip-SQL on phone, keyboard terminal on desktop.
+  - generic [ref=f4e4]:
+    - 'button "Case 01: Playable" [ref=f4e5]'
+    - button "Teacher builder" [ref=f4e6]
+    - button "Accusation Mode" [ref=f4e7]
+  - main [ref=f4e8]:
+    - generic [ref=f4e9]:
+      - heading "Dossier" [level=3] [ref=f4e10]
+      - generic [ref=f4e11]:
+        - text: "Case 01 — The Missing ExhibitNUB Research Lab. A capstone exhibit vanished 21:40. Three suspects, one access log, zero alibis.Victim table:"
+        - code [ref=f4e12]: exhibits
+        - text: "• People:"
+        - code [ref=f4e13]: students
+        - text: "• Trail:"
+        - code [ref=f4e14]: access_logs
+      - generic [ref=f4e15]:
+        - generic [ref=f4e16]: ✔ Briefing unlocked
+        - generic [ref=f4e17]: ○ List all exhibits
+        - generic [ref=f4e18]: ○ Filter Lab exhibits
+        - generic [ref=f4e19]: ○ JOIN the night log
+      - generic [ref=f4e20]:
+        - text: "Cases 02–03 stubbed for scope. QR handoff:"
+        - code [ref=f4e21]: NUB-0000
+        - button "New code" [ref=f4e22]
+      - group [ref=f4e23]:
+        - generic "Schema + table previews" [ref=f4e24] [cursor=pointer]
+    - generic [ref=f4e25]:
+      - generic [ref=f4e26]:
+        - heading "Evidence wall" [level=3] [ref=f4e27]
+        - generic [ref=f4e28]: 📌 ExhibitCapstone rigLast seen Lab
+        - generic [ref=f4e30]: 3D evidence room below — drag to orbit, click a desk to inspect. Textures are primitives; campus block stays boxes-only.
+        - generic [ref=f4e31]: "Room: 3 sealed desks. Solve missions to unseal."
+      - generic [ref=f4e34]:
+        - heading "Suspects" [level=3] [ref=f4e35]
+        - generic [ref=f4e36]: Solve missions to unlock profiles.
+    - generic [ref=f4e38]:
+      - heading "SQL console" [level=3] [ref=f4e39]
+      - generic [ref=f4e40]:
+        - text: "M1:"
+        - code [ref=f4e41]: SELECT * FROM exhibits
+        - text: "• M2: add"
+        - code [ref=f4e42]: WHERE location = 'Lab'
+        - text: "• M3:"
+        - code [ref=f4e43]: JOIN access_logs
+      - generic [ref=f4e44]:
+        - button "SELECT" [ref=f4e45]
+        - button "*" [ref=f4e46]
+        - button "FROM" [ref=f4e47]
+        - button "exhibits" [ref=f4e48]
+        - button "students" [ref=f4e49]
+        - button "access_logs" [ref=f4e50]
+        - button "WHERE" [ref=f4e51]
+        - button "location = 'Lab'" [ref=f4e52]
+        - button "JOIN" [ref=f4e53]
+        - button "ON" [ref=f4e54]
+        - button ";" [ref=f4e55]
+      - textbox "SELECT * FROM exhibits WHERE …" [ref=f4e56]
+      - generic [ref=f4e57]:
+        - button "RUN (Ctrl+Enter)" [ref=f4e58]
+        - button "Hint" [ref=f4e59]
+        - button "Clear" [ref=f4e60]
+      - generic [ref=f4e62]:
+        - generic [ref=f4e63]: Corruption
+        - generic [ref=f4e65]: 0%
+        - button "Restore backup" [ref=f4e66]
+      - generic [ref=f4e67]:
+        - checkbox "I have a backup (required to attempt DELETE/DROP/UPDATE)" [ref=f4e68]
+        - text: I have a backup (required to attempt DELETE/DROP/UPDATE)
+      - generic [ref=f4e69]: "Audit log: clean."
+      - generic [ref=f4e70]:
+        - text: "Simulated terminal — no real DB, no network, no filesystem. Destructive attempts are contained + logged for awareness. Post-defense: swap validator for"
+        - code [ref=f4e71]: sql.js
+        - text: vendored.
