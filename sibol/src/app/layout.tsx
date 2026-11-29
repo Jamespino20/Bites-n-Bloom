@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { CartProvider } from "@/components/cart-provider";
+import { AuthSession } from "@/components/session-provider";
+import { AuthButton } from "@/components/auth-button";
 
 export const metadata: Metadata = {
   title: "Sibol Cafe — Bites & Blooms",
@@ -33,13 +35,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <a href="/checkout" className="hover:underline">
                 Cart
               </a>
+              <AuthButton />
             </nav>
           </div>
         </header>
         <CartProvider>
-          <main className="flex-1 w-full mx-auto max-w-5xl px-4 py-6">
-            {children}
-          </main>
+          <AuthSession>
+            <main className="flex-1 w-full mx-auto max-w-5xl px-4 py-6">
+              {children}
+            </main>
+          </AuthSession>
         </CartProvider>
         <footer className="text-center text-xs opacity-70 py-6">
           Sibol Cafe · Where Growth Begins · Cash on pickup

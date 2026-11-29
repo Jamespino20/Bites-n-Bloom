@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { db } from "@/prisma/db";
+import { sessionUserId } from "@/lib/admin";
 import { lineTotal, makeClaimCode } from "@/lib/pricing";
 
 type IncomingItem = {
@@ -32,8 +33,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Cart must hold 1–20 lines." }, { status: 400 });
   }
 
-  if (body.userId) {
-    const active = await db.orm.public.Order.where({ userId: body.userId }).all();
+  // Signed-in account wins over any client-supplied id. Guests stay guests.
+  const userId = (await sessionUserId()) ?? body.userId ?? null;
+  if (userId) {
+    const active = await db.orm.public.Order.where({ userId }).all();
     const open = active.filter(
       (o) => o.status !== "CLAIMED" && o.status !== "CANCELLED",
     ).length;
@@ -104,8 +107,8 @@ export async function POST(req: Request) {
   }
 
   const order = await db.orm.public.Order.create({
-    userId: body.userId ?? null,
-    guestName: body.userId ? null : (body.guestName?.slice(0, 60) ?? "Walk-in"),
+    userId,
+    guestName: userId ? null : (body.guestName?.slice(0, 60) ?? "Walk-in"),
     claimCode,
     claimToken: randomUUID(),
     status: "PENDING",
@@ -134,7 +137,7 @@ export async function POST(req: Request) {
     orderId: order.id,
     from: null,
     to: "PENDING",
-    actor: body.userId ? `user:${body.userId}` : "guest",
+    actor: userId ? `user:${userId}` : "guest",
   });
 
   return NextResponse.json(

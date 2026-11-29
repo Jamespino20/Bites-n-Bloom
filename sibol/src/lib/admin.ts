@@ -1,10 +1,35 @@
 import { cookies } from "next/headers";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/auth";
 
 const COOKIE = "sibol_staff";
+const STAFF_ROLES = new Set(["STAFF", "FLORIST", "ADMIN"]);
+
+export async function sessionRole(): Promise<string | null> {
+  try {
+    const session = await getServerSession(authOptions);
+    const role = (session?.user as { role?: string } | undefined)?.role;
+    return role ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function sessionUserId(): Promise<string | null> {
+  try {
+    const session = await getServerSession(authOptions);
+    const id = (session?.user as { id?: string } | undefined)?.id;
+    return id ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export async function isStaff(): Promise<boolean> {
   const jar = await cookies();
-  return jar.get(COOKIE)?.value === "1";
+  if (jar.get(COOKIE)?.value === "1") return true;
+  const role = await sessionRole();
+  return role !== null && STAFF_ROLES.has(role);
 }
 
 export async function setStaffCookie(): Promise<void> {
