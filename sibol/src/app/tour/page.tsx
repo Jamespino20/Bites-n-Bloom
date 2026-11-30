@@ -449,8 +449,8 @@ export default function TourPage() {
           b.rotation.x = bs.e.x + Math.sin(t * 1.1 + 0.5) * 0.03 * move;
           b.rotation.z = bs.e.z + Math.sin(t * 0.8) * 0.02 * move;
         });
-        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + Math.sin(t * 1.5) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.34 : 0); });
-        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z - Math.sin(t * 1.5 + 0.6) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.34 : 0); });
+        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + Math.sin(t * 1.5) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.34 : 0); });
+        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z - Math.sin(t * 1.5 + 0.6) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.34 : 0); });
       }
       renderer.render(inTour ? sceneTour : sceneTitle, camera);
       st.raf = requestAnimationFrame(tick);
