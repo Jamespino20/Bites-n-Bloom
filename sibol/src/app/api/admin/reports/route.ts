@@ -8,14 +8,23 @@ export async function GET() {
   if (!(await isStaff())) {
     return NextResponse.json({ error: "Staff only." }, { status: 401 });
   }
-  const orders = await db.orm.public.Order.limit(5000).all();
+  const orders = (await db.orm.public.Order.limit(5000).all()) as {
+    id: string;
+    status: string;
+    total: number;
+  }[];
   const live = orders.filter((o) => o.status !== "CANCELLED");
   const revenue = live.reduce((a, o) => a + o.total, 0);
   const byStatus: Record<string, number> = {};
   for (const o of live) byStatus[o.status] = (byStatus[o.status] ?? 0) + 1;
   const counts = new Map<string, { name: string; qty: number; gross: number }>();
   for (const o of live) {
-    const items = await db.orm.public.OrderItem.where({ orderId: o.id }).all();
+    const items = (await db.orm.public.OrderItem.where({ orderId: o.id }).all()) as {
+      productId: string;
+      name: string;
+      quantity: number;
+      unitPrice: number;
+    }[];
     for (const i of items) {
       const e = counts.get(i.productId) ?? { name: i.name, qty: 0, gross: 0 };
       e.qty += i.quantity;
