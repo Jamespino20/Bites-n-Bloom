@@ -22,7 +22,7 @@ const URLS = {
 // Inline from sibol/GLBs/web/waypoints.json (gitignored) so builds don't depend on it.
 const WAYPOINTS: Record<string, { position: [number, number, number]; target: [number, number, number]; label: string }> = {
   WP_Main: { position: [0.0, -5.0, 1.6], target: [-0.3, 1.5, 1.0], label: "Entrance" },
-  WP_Counter: { position: [0.6, -2.2, 1.5], target: [-1.2, -2.0, 0.9], label: "Counter" },
+  WP_Counter: { position: [0.6, -2.2, 1.5], target: [-0.85, -2.0, 0.9], label: "Counter" },
   WP_PC: { position: [1.8, -1.8, 2.0], target: [0.1, -2.7, 1.1], label: "Order PC" },
   WP_Zhai: { position: [-0.55, 2.8, 1.55], target: [-2.0, 4.3, 0.8], label: "Zhai" },
   WP_Wall: { position: [0.3, 2.8, 1.6], target: [-0.3, 4.75, 1.45], label: "Freedom Wall" },
