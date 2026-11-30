@@ -35,6 +35,8 @@ yarn-error.log*
 
 # vercel
 .vercel
+# local GLB drops (161MB total) — never commit, host externally post-defense
+/GLBs/
 
 # typescript
 *.tsbuildinfo
