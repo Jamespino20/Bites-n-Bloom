@@ -318,7 +318,7 @@ export default function TourPage() {
       for (const { mixer } of st.mixers.values()) mixer.update(dt || 0.016);
       // Screen-plane arm droop: rotate about the camera-forward axis so the
       // result never depends on the rigger's bone roll. Opposite signs per arm.
-      const fwd = new THREE.Vector3().subVectors(st.look, st.camera.position).normalize();
+      const fwd = new THREE.Vector3().subVectors(st.look, st.camera!.position).normalize();
       // Procedural idle: sway spines, bob heads, breathe arms. Runs after the
       // mixer so single-frame Meshy clips can't freeze the cast.
       for (const [nm, c] of st.mixers) {
