@@ -8,6 +8,7 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { Tracker } from "@/app/track/[code]/tracker";
+import { TREES } from "./trees";
 
 const BASE =
   process.env.NEXT_PUBLIC_GLB_BASE ??
@@ -584,6 +585,32 @@ export default function TourPage() {
           }
         });
         sceneTitle.add(ext);
+        // Near-field pines: the export's scatter never realized, so instance
+        // the file's own tree geometry onto baked ground spots. Zero downloads.
+        {
+          let donor: THREE.Mesh | null = null;
+          ext.traverse((o) => {
+            const m = o as THREE.Mesh;
+            if (!donor && m.isMesh && /^TREE/i.test(o.name)) donor = m;
+          });
+          if (donor) {
+            const pines = new THREE.InstancedMesh(donor.geometry, donor.material, TREES.length);
+            const m4 = new THREE.Matrix4();
+            const q = new THREE.Quaternion();
+            const up = new THREE.Vector3(0, 1, 0);
+            const s = new THREE.Vector3();
+            TREES.forEach(([x, y, z, sc, ry], i) => {
+              q.setFromAxisAngle(up, ry);
+              s.set(sc, sc, sc);
+              m4.compose(new THREE.Vector3(x, y, z), q, s);
+              pines.setMatrixAt(i, m4);
+            });
+            pines.instanceMatrix.needsUpdate = true;
+            pines.castShadow = true;
+            sceneTitle.add(pines);
+            console.log("[sibol] planted", TREES.length, "pines");
+          }
+        }
         setPhase("title");
         const [interior, loreen, zhai] = await Promise.all([
           loadOne(URLS.interior, "Dining room…", 25, 30),
