@@ -1001,10 +1001,9 @@ export default function TourPage() {
         } else {
           st.loreen.rotation.y = 0;
         }
-        // The Order-PC stop is a kiosk close-up: the barista steps out of
-        // frame while you order, and back when you leave. The wide lens
-        // (75deg) keeps catching her hair otherwise.
-        st.loreen.visible = id !== "WP_PC";
+        // Loreen stays visible at every stop, including the Order-PC
+        // close-up — she keeps her home mark behind the bar.
+        st.loreen.visible = true;
       }
     } finally {
       setIsMoving(false);
