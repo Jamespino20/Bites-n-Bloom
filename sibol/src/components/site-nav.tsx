@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { AuthButton } from "@/components/auth-button";
 import { StaffLink } from "@/components/staff-link";
 
@@ -11,14 +12,17 @@ const LINKS = [
   { href: "/checkout", label: "Cart" },
 ];
 
-// Desktop row on md+, hamburger panel below that. Keeps all destinations
-// reachable on a 390px phone where the row overflows.
+// Company roles see staff modules; everyone else sees customer modules.
 export function SiteNav() {
   const [open, setOpen] = useState(false);
+  const { data } = useSession();
+  const role = (data?.user as { role?: string } | undefined)?.role;
+  const staff = role === "STAFF" || role === "FLORIST" || role === "ADMIN";
+  const links = staff ? [{ href: "/admin", label: "Dashboard" }] : LINKS;
   return (
     <>
       <nav className="ml-auto hidden md:flex gap-4 text-sm items-center">
-        {LINKS.map((l) => (
+        {links.map((l) => (
           <a key={l.href} href={l.href} className="hover:underline">
             {l.label}
           </a>
@@ -37,7 +41,7 @@ export function SiteNav() {
         </button>
         {open && (
           <div className="absolute inset-x-0 top-full bg-sibol-green border-t border-white/10 px-4 py-3 flex flex-col gap-1 text-base shadow-xl">
-            {LINKS.map((l) => (
+            {links.map((l) => (
               <a
                 key={l.href}
                 href={l.href}

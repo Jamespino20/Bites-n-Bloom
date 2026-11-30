@@ -3,7 +3,7 @@ import { Specials } from "@/components/specials";
 export default function Home() {
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl bg-sibol-green text-sibol-cream p-8 md:p-12">
+      <section className="rounded-2xl bg-sibol-green text-sibol-cream p-8 md:p-12 anim-rise">
         <p className="text-xs uppercase tracking-[0.25em] opacity-80">
           Sibol Cafe · Baliwag, Bulacan
         </p>
