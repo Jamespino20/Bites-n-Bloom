@@ -265,6 +265,16 @@ export default function TourPage() {
             // Clips live on the gltf object, NOT on the scene — copy them over
             // or every character stays in T-pose with zero actions.
             g.scene.animations = g.animations ?? [];
+            // Pull WP_* empties out of non-default scenes (interior keeps
+            // Counter/Entry/Tables in a second scene). attach() keeps world coords.
+            for (const s of g.scenes ?? []) {
+              if (s === g.scene) continue;
+              const empties: THREE.Object3D[] = [];
+              s.traverse((o) => {
+                if (/^WP_/i.test(o.name)) empties.push(o);
+              });
+              for (const e of empties) g.scene.attach(e);
+            }
             setProgress(base + span);
             resolve(g.scene);
           },
@@ -282,13 +292,25 @@ export default function TourPage() {
         if ((o as THREE.Bone).isBone) boneNames.push(o.name);
       });
       console.log(`[sibol] ${name} bones (${boneNames.length}):`, boneNames.slice(0, 30).join(" | "));
+      // Retarget: tracks use Blender dot names (collar.L) while exported
+      // nodes use underscores (collarL). Without this nothing binds → T-pose.
+      const fixTrack = (t: string) => t.replace(/\.([LR])(?=\.)/, "$1");
       for (const clip of root.animations ?? []) {
+        const renamed = clip.tracks.map((tr) => {
+          const fixed = fixTrack(tr.name);
+          if (fixed === tr.name) return tr;
+          const c = tr.clone();
+          c.name = fixed;
+          return c;
+        });
         let c: THREE.AnimationClip = clip;
+        if (renamed.some((t, i) => t !== clip.tracks[i]))
+          c = new THREE.AnimationClip(clip.name, clip.duration, renamed);
         if (seatedBase && clip.name !== seatedBase) {
-          const tracks = clip.tracks.filter(
+          const tracks = c.tracks.filter(
             (tr) => !LOWER.some((b) => tr.name.toLowerCase().includes(b)),
           );
-          if (tracks.length !== clip.tracks.length && tracks.length > 0)
+          if (tracks.length !== c.tracks.length && tracks.length > 0)
             c = new THREE.AnimationClip(clip.name, clip.duration, tracks);
         }
         actions.set(clip.name, mixer.clipAction(c));
