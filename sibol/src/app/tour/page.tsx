@@ -630,20 +630,29 @@ export default function TourPage() {
           // canvas board replaces both. Cork, frame, and photos stay.
           if (/^BD_(Note\d+|WallText)$/.test(o.name)) o.visible = false;
         });
-        // Live cork board: canvas texture on the BD_BoardCork face.
+        // Live cork board: canvas texture sized from the real BD_BoardCork
+        // bounds (its node scale is not its world size — measure, don't assume).
         {
           const cv = document.createElement("canvas");
+          const cork = interior.getObjectByName("BD_BoardCork");
+          const box = cork ? new THREE.Box3().setFromObject(cork) : null;
+          const size = box
+            ? box.getSize(new THREE.Vector3())
+            : new THREE.Vector3(0.79, 0.44, 0.02);
+          const center = box
+            ? box.getCenter(new THREE.Vector3())
+            : new THREE.Vector3(-0.3324, 1.4352, -4.7203);
           cv.width = 1024;
-          cv.height = 576;
+          cv.height = Math.max(256, Math.round((1024 * size.y) / Math.max(0.01, size.x)));
           const tex = new THREE.CanvasTexture(cv);
           tex.colorSpace = THREE.SRGBColorSpace;
           tex.anisotropy = 4;
           wallTexRef.current = tex;
           const board = new THREE.Mesh(
-            new THREE.PlaneGeometry(0.79, 0.44),
+            new THREE.PlaneGeometry(size.x * 0.98, size.y * 0.98),
             new THREE.MeshBasicMaterial({ map: tex }),
           );
-          board.position.set(-0.3324, 1.4352, -4.708);
+          board.position.set(center.x, center.y, (box ? box.max.z : center.z) + 0.005);
           sceneTour.add(board);
         }
         register(loreen, "loreen", null);
