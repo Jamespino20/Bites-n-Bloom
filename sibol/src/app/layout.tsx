@@ -3,6 +3,7 @@ import "./globals.css";
 import { CartProvider } from "@/components/cart-provider";
 import { AuthSession } from "@/components/session-provider";
 import { AuthButton } from "@/components/auth-button";
+import { StaffLink } from "@/components/staff-link";
 
 export const metadata: Metadata = {
   title: "Sibol Cafe — Bites & Blooms",
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <a href="/checkout" className="hover:underline">
                     Cart
                   </a>
+                  <StaffLink />
                   <AuthButton />
                 </nav>
               </div>

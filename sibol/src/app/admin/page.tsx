@@ -13,12 +13,18 @@ type Order = {
 };
 type Note = { id: string; body: string; color: string | null };
 
-const TABS = ["Queue", "Claim", "Menu", "Wall", "Reports"] as const;
+const TABS = [
+  { id: "Queue", icon: "🧾", hint: "Live order queue" },
+  { id: "Claim", icon: "🌸", hint: "Verify pickup codes" },
+  { id: "Menu", icon: "🍵", hint: "Availability toggles" },
+  { id: "Wall", icon: "📌", hint: "Moderate notes" },
+  { id: "Reports", icon: "📊", hint: "Sales snapshot" },
+] as const;
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [code, setCode] = useState("");
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Queue");
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("Queue");
 
   useEffect(() => {
     fetch("/api/admin/login").then(async (r) => setAuthed((await r.json()).staff));
@@ -52,24 +58,45 @@ export default function AdminPage() {
     );
   }
   return (
-    <div>
-      <h1 className="font-display text-3xl mb-4">Staff dashboard</h1>
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm border ${t === tab ? "bg-sibol-green text-white" : "bg-white"}`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-      {tab === "Queue" && <Queue />}
-      {tab === "Claim" && <Claim />}
-      {tab === "Menu" && <MenuCtl />}
-      {tab === "Wall" && <WallMod />}
-      {tab === "Reports" && <Reports />}
+    <div className="md:flex md:gap-6 md:items-start">
+      <aside className="md:w-60 md:shrink-0 md:sticky md:top-4 mb-4 md:mb-0 rounded-2xl bg-sibol-green text-sibol-cream p-3 md:p-4">
+        <p className="hidden md:block px-2 pt-1 pb-3 text-xs uppercase tracking-[0.2em] opacity-70">
+          Staff dashboard
+        </p>
+        <nav className="flex md:flex-col gap-1 overflow-x-auto">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              aria-pressed={t.id === tab}
+              title={t.hint}
+              className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm text-left transition ${
+                t.id === tab ? "bg-sibol-cream text-sibol-green font-bold" : "hover:bg-white/10"
+              }`}
+            >
+              <span aria-hidden>{t.icon}</span>
+              <span>{t.id}</span>
+            </button>
+          ))}
+        </nav>
+        <a
+          href="/"
+          className="hidden md:block mt-3 px-3 py-2 text-xs opacity-70 hover:opacity-100 hover:underline"
+        >
+          ← Back to site
+        </a>
+      </aside>
+      <section className="flex-1 min-w-0">
+        <h1 className="font-display text-3xl mb-1">{tab}</h1>
+        <p className="text-sm opacity-60 mb-4">
+          {TABS.find((t) => t.id === tab)?.hint}
+        </p>
+        {tab === "Queue" && <Queue />}
+        {tab === "Claim" && <Claim />}
+        {tab === "Menu" && <MenuCtl />}
+        {tab === "Wall" && <WallMod />}
+        {tab === "Reports" && <Reports />}
+      </section>
     </div>
   );
 }
@@ -238,11 +265,21 @@ function Reports() {
     top: { name: string; qty: number; gross: number }[];
   }>("/api/admin/reports");
   if (!data) return <p>Loading…</p>;
+  const order = ["PENDING", "CONFIRMED", "PREPARING", "READY", "CLAIMED", "CANCELLED"].filter(
+    (s) => data.byStatus[s],
+  );
   return (
     <div className="space-y-3 text-sm">
       <div className="rounded-xl bg-white border border-sibol-sand p-4">
         <div className="font-display text-2xl">{peso(data.revenue)}</div>
         <div className="opacity-70">{data.orders} live orders</div>
+        <div className="flex flex-wrap gap-1.5 mt-2">
+          {order.map((s) => (
+            <span key={s} className="rounded-full bg-sibol-sand/60 px-2.5 py-1 text-xs font-bold">
+              {s} · {data.byStatus[s]}
+            </span>
+          ))}
+        </div>
       </div>
       <div className="rounded-xl bg-white border border-sibol-sand p-4">
         <div className="font-bold mb-1">Top sellers</div>

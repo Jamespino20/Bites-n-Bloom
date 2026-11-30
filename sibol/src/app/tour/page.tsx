@@ -60,6 +60,7 @@ type Phase = "loading-exterior" | "title" | "entering" | "tour" | "error";
 export default function TourPage() {
   const mountRef = useRef<HTMLDivElement>(null);
   const fadeRef = useRef<HTMLDivElement>(null);
+  const wallTexRef = useRef<THREE.CanvasTexture | null>(null);
   const [phase, setPhase] = useState<Phase>("loading-exterior");
   const [progress, setProgress] = useState(0);
   const [loadLabel, setLoadLabel] = useState("Cafe exterior…");
@@ -95,6 +96,7 @@ export default function TourPage() {
     pointer: { x: 0, y: 0 },
     dragging: false,
     lastPointer: { x: 0, y: 0 },
+    wallTimer: 0,
   });
 
   useEffect(() => {
@@ -123,6 +125,69 @@ export default function TourPage() {
       };
       requestAnimationFrame(step);
     });
+
+  // ---- Freedom Wall: live approved notes painted onto the 3D cork board ----
+  // Board survey (cafe-interior.glb, three-space): BD_BoardCork center
+  // (-0.33, 1.44, -4.72), 0.79 x 0.44, axis-aligned facing +z (the room).
+  const paintWall = (notes: { body: string; color: string | null; pseudonym: string | null }[]) => {
+    const tex = wallTexRef.current;
+    if (!tex) return;
+    const cv = tex.image as HTMLCanvasElement;
+    const ctx = cv.getContext("2d")!;
+    const W = cv.width, H = cv.height;
+    ctx.fillStyle = "#a67c52";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(0,0,0,0.08)";
+    for (let i = 0; i < 300; i++) {
+      ctx.fillRect(Math.random() * W, Math.random() * H, 3, 3);
+    }
+    const list = notes.slice(0, 9);
+    if (!list.length) {
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = "italic 30px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Leave a note from the Wall stop →", W / 2, H / 2);
+    }
+    const cols = 3, pad = 24, gap = 18;
+    const cw = (W - pad * 2 - gap * (cols - 1)) / cols;
+    const ch = (H - pad * 2 - gap * 2) / 3;
+    list.forEach((n, i) => {
+      const x = pad + (i % cols) * (cw + gap);
+      const y = pad + Math.floor(i / cols) * (ch + gap);
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.fillRect(x + 5, y + 7, cw, ch);
+      ctx.fillStyle = n.color || "#f6e8a0";
+      ctx.fillRect(x, y, cw, ch);
+      ctx.fillStyle = "#333";
+      ctx.font = "24px Georgia, serif";
+      ctx.textAlign = "left";
+      const words = (n.body || "").split(/\s+/);
+      const lines: string[] = [];
+      let cur = "";
+      for (const w of words) {
+        if ((cur + " " + w).trim().length > 22) { lines.push(cur.trim()); cur = w; }
+        else cur += " " + w;
+        if (lines.length >= 3) break;
+      }
+      if (cur.trim() && lines.length < 4) lines.push(cur.trim());
+      lines.slice(0, 4).forEach((ln, li) => ctx.fillText(ln, x + 14, y + 36 + li * 30));
+      if (n.pseudonym) {
+        ctx.fillStyle = "#666";
+        ctx.font = "italic 20px Georgia, serif";
+        ctx.fillText("— " + n.pseudonym.slice(0, 18), x + 14, y + ch - 14);
+      }
+    });
+    tex.needsUpdate = true;
+  };
+
+  const refreshWall = async () => {
+    try {
+      const res = await fetch("/api/wall");
+      if (res.ok) paintWall(((await res.json()).notes ?? []));
+    } catch {
+      /* offline — keep last paint */
+    }
+  };
 
   const tweenCam = (pos: [number, number, number], tgt: [number, number, number], ms = 1200) => {
     const st = live.current;
@@ -536,7 +601,25 @@ export default function TourPage() {
             m.castShadow = true;
             m.receiveShadow = true;
           }
+          // Hide baked placeholder notes — live notes paint onto the board.
+          if (/^BD_Note\d+$/.test(o.name)) o.visible = false;
         });
+        // Live cork board: canvas texture on the BD_BoardCork face.
+        {
+          const cv = document.createElement("canvas");
+          cv.width = 1024;
+          cv.height = 576;
+          const tex = new THREE.CanvasTexture(cv);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 4;
+          wallTexRef.current = tex;
+          const board = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.79, 0.44),
+            new THREE.MeshBasicMaterial({ map: tex }),
+          );
+          board.position.set(-0.3324, 1.4352, -4.708);
+          sceneTour.add(board);
+        }
         register(loreen, "loreen", null);
         register(zhai, "zhai", "ZhaiSit");
         console.log("[sibol] loreen clips:", [...(st.mixers.get("loreen")?.actions.keys() ?? [])].join(" | "));
@@ -548,6 +631,10 @@ export default function TourPage() {
         };
         setProgress(100);
         (window as unknown as { __sibolReady?: boolean }).__sibolReady = true;
+        void refreshWall();
+        st.wallTimer = window.setInterval(() => {
+          if (!dead) void refreshWall();
+        }, 60000);
       } catch (e) {
         console.error(e);
         if (!dead) {
@@ -560,6 +647,7 @@ export default function TourPage() {
     return () => {
       dead = true;
       cancelAnimationFrame(st.raf);
+      window.clearInterval(st.wallTimer);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("resize", onResize);
       renderer.domElement.removeEventListener("pointerdown", onDragStart);
@@ -618,6 +706,7 @@ export default function TourPage() {
       // rest on looped idles; the nod envelope carries the gesture read.
       if (id === "WP_Counter") playLine("loreen", "Loreen Idle", true);
       if (id === "WP_Zhai") playLine("zhai", "ZhaiSit", true);
+      if (id === "WP_Wall") void refreshWall();
     } finally {
       setIsMoving(false);
     }
@@ -633,7 +722,7 @@ export default function TourPage() {
     <div className="fixed inset-0 z-50 bg-black">
       <div ref={mountRef} className="absolute inset-0" />
       <div ref={fadeRef} className="absolute inset-0 bg-white" style={{ opacity: 0, pointerEvents: "none" }} />
-      <Link href="/" className="absolute left-4 top-4 z-30 rounded-full bg-black/50 px-4 py-2 text-sm text-white backdrop-blur">
+      <Link href="/home" className="absolute left-4 top-4 z-30 rounded-full bg-black/50 px-4 py-2 text-sm text-white backdrop-blur">
         ← Sibol
       </Link>
       {(phase === "loading-exterior" || phase === "entering") && (

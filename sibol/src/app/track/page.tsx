@@ -1,0 +1,33 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+export default function TrackIndex() {
+  const [code, setCode] = useState("");
+  const router = useRouter();
+  const go = () => {
+    const c = code.trim().toUpperCase();
+    if (c) router.push(`/track/${encodeURIComponent(c)}`);
+  };
+  return (
+    <div className="max-w-md">
+      <h1 className="font-display text-3xl mb-2">Track your order</h1>
+      <p className="opacity-70 text-sm mb-4">
+        Enter the claim code from your receipt — it looks like SB-XXXX.
+      </p>
+      <div className="flex gap-2">
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          onKeyDown={(e) => e.key === "Enter" && go()}
+          placeholder="SB-XXXX"
+          className="flex-1 rounded-xl border border-sibol-sand bg-white p-3 uppercase"
+        />
+        <button onClick={go} className="rounded-xl bg-sibol-green text-white font-bold px-6">
+          Track
+        </button>
+      </div>
+    </div>
+  );
+}
