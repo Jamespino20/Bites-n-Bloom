@@ -36,11 +36,14 @@ const STOP_ORDER = ["WP_Main", "WP_Counter", "WP_PC", "WP_Zhai", "WP_Wall"];
 const LINES: Record<string, { char: string; clip: string; loop: boolean; line: string | null }[]> = {
   WP_Counter: [
     { char: "loreen", clip: "Loreen | Wave", loop: false, line: "Welcome to Sibol! What can I get you?" },
-    { char: "loreen", clip: "Loreen Idle", loop: true, line: "Take a look around, or browse the menu when you're ready." },
+    { char: "loreen", clip: "Loreen | Rig Neutral", loop: true, line: "Take a look around, or browse the menu when you're ready." },
     { char: "loreen", clip: "Loreen Nod", loop: false, line: "We'll make it fresh, right away!" },
     { char: "loreen", clip: "Loreen | Bow", loop: false, line: "Thanks, come again!" },
   ],
 };
+
+// Calm base loop: the full Idle gesticulates, so arrivals rest on rig neutral.
+const IDLE_BASE = "Loreen | Rig Neutral";
 
 const LOWER = ["hip", "thigh", "shin", "foot", "leg", "root"];
 const ZHAI_TASTE = { char: "zhai", clip: "Taste Test", loop: false, line: "Let me judge this." };
@@ -665,7 +668,7 @@ export default function TourPage() {
         // v2 characters: Loreen needs a stage mark; Zhai's rig carries its
         // own baked placement (corner chair), so only Loreen is moved.
         // Three-space: Loreen behind the counter facing customers (+z).
-        loreen.position.set(-1.2, 0, 1.5);
+        loreen.position.set(-1.2, -0.05, 1.35);
         interior.traverse((o) => {
           const m = o as THREE.Mesh;
           if (m.isMesh) {
@@ -764,7 +767,7 @@ export default function TourPage() {
     setZhaiVerdict("");
     await fadeTo(0, 600);
     // Idle loops so nobody is frozen on arrival.
-    playLine("loreen", "Loreen Idle", true);
+    playLine("loreen", IDLE_BASE, true);
     playLine("zhai", "ZhaiSit", true);
   };
 
@@ -780,7 +783,7 @@ export default function TourPage() {
       await tweenCam(w.position, w.target, 1100);
       // Single-frame Meshy clips freeze the cast if left clamped, so arrivals
       // rest on looped idles; the nod envelope carries the gesture read.
-      if (id === "WP_Counter") playLine("loreen", "Loreen Idle", true);
+      if (id === "WP_Counter") playLine("loreen", IDLE_BASE, true);
       if (id === "WP_Zhai") playLine("zhai", "ZhaiSit", true);
       if (id === "WP_Wall") void refreshWall();
     } finally {
