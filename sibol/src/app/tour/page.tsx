@@ -41,8 +41,8 @@ const WAYPOINTS: Record<
     label: "Counter",
   },
   WP_PC: {
-    position: [0.35, -2.95, 1.35],
-    target: [0.0, -1.7, 1.0],
+    position: [0.15, -2.6, 1.3],
+    target: [0.0, -1.55, 1.0],
     label: "Order PC",
   },
   WP_Zhai: {
