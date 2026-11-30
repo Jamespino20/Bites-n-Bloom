@@ -37,7 +37,7 @@ const WAYPOINTS: Record<
   },
   WP_Counter: {
     position: [0.3, -3.7, 1.4],
-    target: [-1.55, -1.3, 1.0],
+    target: [-1.75, -1.1, 1.0],
     label: "Counter",
   },
   WP_PC: {
@@ -832,7 +832,7 @@ export default function TourPage() {
         // Three-space: Loreen behind the counter facing customers (+z).
         // Home spot sits left of the display dome and the Order-PC
         // close-up axis, so neither camera eats a foreground chibi.
-        loreen.position.set(-1.55, -0.05, 1.3);
+        loreen.position.set(-1.75, -0.05, 1.1);
         // This waypoint is centered on her customer-facing axis.
         loreen.rotation.y = 0;
         live.current.loreen = loreen;
