@@ -5,7 +5,7 @@ export default function Home() {
     <div className="space-y-8">
       <section className="rounded-2xl bg-sibol-green text-sibol-cream p-8 md:p-12 anim-rise">
         <p className="text-xs uppercase tracking-[0.25em] opacity-80">
-          Sibol Cafe · Baliwag, Bulacan
+          Sibol Cafe · Pinaod, San Ildefonso, Bulacan
         </p>
         <h1 className="font-display text-4xl md:text-6xl mt-2">
           Enter the cafe <em className="text-sibol-pink not-italic">and watch it grow.</em>

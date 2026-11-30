@@ -2,8 +2,8 @@
 
 ## Background of the Study
 
-Sibol Cafe is a combined coffee shop and flower shop operating in Baliwag,
-Bulacan. Like many small food-service businesses, it takes orders over the
+Sibol Cafe is a combined coffee shop and flower shop operating in Pinaod,
+San Ildefonso, Bulacan (facebook.com/p/Sibol-Coffee-Flowers-61586361051759). Like many small food-service businesses, it takes orders over the
 counter, queues customers twice — once to order and once to claim — and
 promotes daily specials and community announcements by word of mouth and
 printed signage. During peak hours this manual flow causes long lines, lost

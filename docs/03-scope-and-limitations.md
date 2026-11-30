@@ -35,7 +35,7 @@
    of scope. Large 3D assets stream from cloud storage and require a stable
    internet connection.
 5. **Scale.** The system is designed and tested for a single-branch cafe
-   (Sibol Cafe, Baliwag, Bulacan); multi-branch inventory, delivery
+   (Sibol Cafe, Pinaod, San Ildefonso, Bulacan); multi-branch inventory, delivery
    logistics, and accounting integrations are excluded.
 6. **Moderation.** Community content relies on manual staff approval; no
    automated profanity or spam filtering is implemented.

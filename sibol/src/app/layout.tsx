@@ -33,7 +33,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </CartProvider>
         </AuthSession>
         <footer className="text-center text-xs opacity-70 py-6">
-          Sibol Cafe · Where Growth Begins · Cash on pickup
+          Sibol Cafe · Pinaod, San Ildefonso, Bulacan · Cash on pickup
+          <br />
+          <a
+            href="https://www.facebook.com/p/Sibol-Coffee-Flowers-61586361051759/"
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            facebook.com/Sibol-Coffee-Flowers
+          </a>
         </footer>
       </body>
     </html>
