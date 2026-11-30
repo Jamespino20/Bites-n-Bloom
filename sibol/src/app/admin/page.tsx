@@ -15,13 +15,13 @@ type Order = {
 type Note = { id: string; body: string; color: string | null };
 
 const TABS = [
-  { id: "Dashboard", icon: "🏠", hint: "Overview & activity" },
-  { id: "Queue", icon: "🧾", hint: "Live order queue" },
-  { id: "Claim", icon: "🌸", hint: "Verify pickup codes" },
-  { id: "Menu", icon: "🍵", hint: "Availability toggles" },
-  { id: "Wall", icon: "📌", hint: "Moderate notes" },
-  { id: "Team", icon: "👥", hint: "Members & roles" },
-  { id: "Reports", icon: "📊", hint: "Sales snapshot" },
+  { id: "Dashboard", icon: "🏠", hint: "Overview & activity", roles: ["ADMIN", "STAFF", "FLORIST"] },
+  { id: "Queue", icon: "🧾", hint: "Live order queue", roles: ["ADMIN", "STAFF", "FLORIST"] },
+  { id: "Claim", icon: "🌸", hint: "Verify pickup codes", roles: ["ADMIN", "STAFF"] },
+  { id: "Menu", icon: "🍵", hint: "Availability toggles", roles: ["ADMIN", "FLORIST"] },
+  { id: "Wall", icon: "📌", hint: "Moderate notes", roles: ["ADMIN", "STAFF", "FLORIST"] },
+  { id: "Team", icon: "👥", hint: "Members & roles", roles: ["ADMIN"] },
+  { id: "Reports", icon: "📊", hint: "Sales snapshot", roles: ["ADMIN"] },
 ] as const;
 
 function ago(iso: string | unknown) {
@@ -106,6 +106,11 @@ export default function AdminPage() {
     await fetch("/api/admin/login", { method: "DELETE" }).catch(() => {});
     signOut({ callbackUrl: "/" });
   };
+  // Role consoles: cookie passcode = full trust (all tabs); Google roles
+  // see only their modules, SLU-style.
+  const visible = TABS.filter(
+    (t) => !role || (t.roles as readonly string[]).includes(role),
+  );
   return (
     <div className="md:flex md:items-stretch md:min-h-[70vh] md:-m-0">
       <aside className="md:w-60 md:shrink-0 rounded-2xl bg-sibol-green text-sibol-cream p-3 md:p-5 md:flex md:flex-col mb-4 md:mb-0">
@@ -114,7 +119,7 @@ export default function AdminPage() {
           <p className="text-xs uppercase tracking-[0.2em] opacity-70">Staff Panel</p>
         </div>
         <nav className="flex md:flex-col gap-1 overflow-x-auto">
-          {TABS.map((t) => (
+          {visible.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}

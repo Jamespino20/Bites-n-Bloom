@@ -626,9 +626,8 @@ export default function TourPage() {
             m.castShadow = true;
             m.receiveShadow = true;
           }
-          // Hide baked placeholder notes + baked wall lettering — the live
-          // canvas board replaces both. Cork, frame, and photos stay.
-          if (/^BD_(Note\d+|WallText)$/.test(o.name)) o.visible = false;
+          // Baked board dressing (wall text, placeholder notes) stays as
+          // authored — live customer notes append on top via the canvas.
         });
         // Live cork board: canvas texture sized from the real BD_BoardCork
         // bounds (its node scale is not its world size — measure, don't assume).

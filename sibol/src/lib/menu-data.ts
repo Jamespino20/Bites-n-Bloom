@@ -17,6 +17,9 @@ export const ADDONS: SeedAddon[] = [
   { name: "Sub Oat", price: 5000 },
   { name: "Cream on Top", price: 4500 },
   { name: "Coffee Jelly", price: 2000 },
+  { name: "Florist Arrangement", price: 8000 },
+  { name: "Premium Wrapping", price: 5000 },
+  { name: "Greeting Card", price: 3000 },
 ];
 
 export const MENU: SeedCategory[] = [
@@ -134,6 +137,28 @@ export const MENU: SeedCategory[] = [
       { name: "Beef Shawarma Rice", basePrice: 16500 },
       { name: "Siomai Rice", basePrice: 9900 },
       { name: "Shanghai Rice", basePrice: 9900 },
+    ],
+  },
+  {
+    name: "Bouquets & Flowers",
+    products: [
+      { name: "Mini Posy", details: "A little hello in season blooms", basePrice: 18000 },
+      {
+        name: "Classic Hand Bouquet",
+        details: "Season blooms, hand-tied by our florist",
+        basePrice: 35000,
+        variants: [{ name: "Petite", priceAdjustment: 0 }, { name: "Grande", priceAdjustment: 15000 }],
+      },
+      {
+        name: "Signature Garden Bouquet",
+        details: "Our showpiece arrangement, florist's choice",
+        basePrice: 55000,
+        variants: [{ name: "Petite", priceAdjustment: 0 }, { name: "Grande", priceAdjustment: 20000 }],
+        isSpecial: true,
+      },
+      { name: "Premium Rose Dozen", details: "Twelve fresh roses, boxed", basePrice: 85000 },
+      { name: "Dried Flower Jar", details: "Lasts for months, no watering", basePrice: 25000 },
+      { name: "Boutonniere", details: "For entourage & events", basePrice: 12000 },
     ],
   },
 ];

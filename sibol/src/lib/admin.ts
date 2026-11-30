@@ -26,10 +26,14 @@ export async function sessionUserId(): Promise<string | null> {
 }
 
 export async function isStaff(): Promise<boolean> {
-  const jar = await cookies();
-  if (jar.get(COOKIE)?.value === "1") return true;
+  if (await hasStaffCookie()) return true;
   const role = await sessionRole();
   return role !== null && STAFF_ROLES.has(role);
+}
+
+export async function hasStaffCookie(): Promise<boolean> {
+  const jar = await cookies();
+  return jar.get(COOKIE)?.value === "1";
 }
 
 export async function setStaffCookie(): Promise<void> {
