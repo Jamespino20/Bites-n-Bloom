@@ -46,3 +46,6 @@ dist/
 .env
 
 .vercel
+
+# transfer zips never enter git
+*.zip

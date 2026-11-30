@@ -16,8 +16,8 @@ const BASE =
 const URLS = {
   exterior: `${BASE}/cafe-sibol-ktx.glb`,
   interior: `${BASE}/cafe-interior-ktx.glb`,
-  loreen: `${BASE}/loreen-web.glb`,
-  zhai: `${BASE}/zhai-web.glb`,
+  loreen: `${BASE}/loreen-web-v2.glb`,
+  zhai: `${BASE}/zhai-web-v2.glb`,
 };
 
 // Inline from sibol/GLBs/web/waypoints.json (gitignored) so builds don't depend on it.
@@ -34,9 +34,10 @@ const STOP_ORDER = ["WP_Main", "WP_Counter", "WP_PC", "WP_Zhai", "WP_Wall"];
 // Inline from sibol/GLBs/web/dialogueMap.json.
 const LINES: Record<string, { char: string; clip: string; loop: boolean; line: string | null }[]> = {
   WP_Counter: [
-    { char: "loreen", clip: "Loreen Nod", loop: false, line: "Welcome to Sibol! What can I get you?" },
+    { char: "loreen", clip: "Loreen | Wave", loop: false, line: "Welcome to Sibol! What can I get you?" },
     { char: "loreen", clip: "Loreen Idle", loop: true, line: "Take a look around, or browse the menu when you're ready." },
-    { char: "loreen", clip: "Loreen Nod", loop: false, line: "We'll make it fresh. Thanks for stopping by!" },
+    { char: "loreen", clip: "Loreen Nod", loop: false, line: "We'll make it fresh, right away!" },
+    { char: "loreen", clip: "Loreen | Bow", loop: false, line: "Thanks, come again!" },
   ],
 };
 
@@ -141,41 +142,58 @@ export default function TourPage() {
     for (let i = 0; i < 300; i++) {
       ctx.fillRect(Math.random() * W, Math.random() * H, 3, 3);
     }
-    const list = notes.slice(0, 9);
+    const list = notes.slice(0, 12);
     if (!list.length) {
       ctx.fillStyle = "rgba(255,255,255,0.85)";
       ctx.font = "italic 30px Georgia, serif";
       ctx.textAlign = "center";
       ctx.fillText("Leave a note from the Wall stop →", W / 2, H / 2);
     }
-    const cols = 3, pad = 24, gap = 18;
-    const cw = (W - pad * 2 - gap * (cols - 1)) / cols;
-    const ch = (H - pad * 2 - gap * 2) / 3;
+    // Scattered pinboard: notes overlap at slight angles, seeded per note id
+    // so the layout is stable between repaints. The 2D wall page shows them all.
+    const seedOf = (s: string) => {
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return () => {
+        h = Math.imul(h ^ (h >>> 15), 2246822507);
+        h = Math.imul(h ^ (h >>> 13), 3266489909);
+        h ^= h >>> 16;
+        return (h >>> 0) / 4294967296;
+      };
+    };
     list.forEach((n, i) => {
-      const x = pad + (i % cols) * (cw + gap);
-      const y = pad + Math.floor(i / cols) * (ch + gap);
+      const r2 = seedOf((n.body || "") + i);
+      const cw = 250 + r2() * 90;
+      const chh = 170 + r2() * 60;
+      const x = 30 + r2() * (W - 60 - cw);
+      const y = 24 + r2() * (H - 48 - chh);
+      const rot = (r2() - 0.5) * 0.36;
+      ctx.save();
+      ctx.translate(x + cw / 2, y + chh / 2);
+      ctx.rotate(rot);
       ctx.fillStyle = "rgba(0,0,0,0.25)";
-      ctx.fillRect(x + 5, y + 7, cw, ch);
+      ctx.fillRect(-cw / 2 + 5, -chh / 2 + 7, cw, chh);
       ctx.fillStyle = n.color || "#f6e8a0";
-      ctx.fillRect(x, y, cw, ch);
+      ctx.fillRect(-cw / 2, -chh / 2, cw, chh);
       ctx.fillStyle = "#333";
-      ctx.font = "24px Georgia, serif";
+      ctx.font = "25px Georgia, serif";
       ctx.textAlign = "left";
       const words = (n.body || "").split(/\s+/);
       const lines: string[] = [];
       let cur = "";
       for (const w of words) {
-        if ((cur + " " + w).trim().length > 22) { lines.push(cur.trim()); cur = w; }
+        if ((cur + " " + w).trim().length > 20) { lines.push(cur.trim()); cur = w; }
         else cur += " " + w;
         if (lines.length >= 3) break;
       }
       if (cur.trim() && lines.length < 4) lines.push(cur.trim());
-      lines.slice(0, 4).forEach((ln, li) => ctx.fillText(ln, x + 14, y + 36 + li * 30));
+      lines.slice(0, 4).forEach((ln, li) => ctx.fillText(ln, -cw / 2 + 14, -chh / 2 + 38 + li * 30));
       if (n.pseudonym) {
         ctx.fillStyle = "#666";
         ctx.font = "italic 20px Georgia, serif";
-        ctx.fillText("— " + n.pseudonym.slice(0, 18), x + 14, y + ch - 14);
+        ctx.fillText("— " + n.pseudonym.slice(0, 18), -cw / 2 + 14, chh / 2 - 14);
       }
+      ctx.restore();
     });
     tex.needsUpdate = true;
   };
@@ -415,6 +433,9 @@ export default function TourPage() {
           bones: Record<string, THREE.Bone | null>;
           base: Record<string, { p: THREE.Vector3; e: THREE.Euler }>;
           nod: number;
+          blink: number;
+          nextBlink: number;
+          morph: THREE.SkinnedMesh | null;
         } }).proc;
         if (!P) continue;
         // Calm the cast: sway freezes while the camera travels so limbs can't
@@ -422,6 +443,20 @@ export default function TourPage() {
         const move = !st.tweening && !st.dragging ? 1 : 0.12;
         if (P.nod > 0) P.nod = Math.max(0, P.nod - dt * 1.1);
         const nodEnv = Math.sin(Math.min(1, 1 - P.nod) * Math.PI);
+        // Auto-blink from the rig's own morphs (v2 faces).
+        P.nextBlink -= dt;
+        if (P.nextBlink <= 0) {
+          P.blink = 1;
+          P.nextBlink = 2.5 + Math.random() * 3.5;
+        }
+        if (P.blink > 0) P.blink = Math.max(0, P.blink - dt * 5);
+        const shut = Math.sin(Math.min(1, 1 - P.blink) * Math.PI);
+        const mm = P.morph;
+        if (mm && mm.morphTargetDictionary && mm.morphTargetInfluences) {
+          for (const [k, idx] of Object.entries(mm.morphTargetDictionary)) {
+            if (/blink/i.test(k)) mm.morphTargetInfluences[idx as number] = shut;
+          }
+        }
         const at = (k: string, fn: (b: THREE.Bone, bs: { p: THREE.Vector3; e: THREE.Euler }) => void) => {
           const b = P.bones[k];
           const bs = P.base[k];
@@ -435,14 +470,14 @@ export default function TourPage() {
         });
         at("head", (b, bs) => {
           b.rotation.y = bs.e.y + Math.sin(t * 0.6) * 0.05 * move;
-          b.rotation.x = bs.e.x + nodEnv * 0.25;
+          b.rotation.x = bs.e.x + nodEnv * 0.12;
         });
         at("hair", (b, bs) => {
           b.rotation.x = bs.e.x + Math.sin(t * 1.1 + 0.5) * 0.03 * move;
           b.rotation.z = bs.e.z + Math.sin(t * 0.8) * 0.02 * move;
         });
-        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? -0.06 : 0) + Math.sin(t * 1.5) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.34 : 0); });
-        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? 0.06 : 0) - Math.sin(t * 1.5 + 0.6) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.34 : 0); });
+        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + Math.sin(t * 1.5) * 0.02 * move; });
+        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z - Math.sin(t * 1.5 + 0.6) * 0.02 * move; });
       }
       renderer.render(inTour ? sceneTour : sceneTitle, camera);
       st.raf = requestAnimationFrame(tick);
@@ -545,7 +580,21 @@ export default function TourPage() {
       const base: Record<string, { p: THREE.Vector3; e: THREE.Euler }> = {};
       for (const [k, b] of Object.entries(pb))
         if (b) base[k] = { p: b.position.clone(), e: b.rotation.clone() };
-      (entry as unknown as { proc?: unknown }).proc = { bones: pb, base, nod: 0 };
+      (entry as unknown as { proc?: unknown }).proc = {
+        bones: pb,
+        base,
+        nod: 0,
+        blink: 0,
+        nextBlink: 2 + Math.random() * 3,
+        morph: (() => {
+          let found: THREE.SkinnedMesh | null = null;
+          root.traverse((o) => {
+            const m = o as THREE.SkinnedMesh;
+            if (!found && m.isSkinnedMesh && m.morphTargetDictionary) found = m;
+          });
+          return found;
+        })(),
+      };
       if (seatedBase && actions.get(seatedBase)) {
         const base = actions.get(seatedBase)!;
         base.setLoop(THREE.LoopRepeat, Infinity);
