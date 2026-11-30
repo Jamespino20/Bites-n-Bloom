@@ -143,6 +143,10 @@ export default function TourPage() {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     mount.appendChild(renderer.domElement);
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
     camera.position.set(6, 3, 9);
@@ -150,10 +154,18 @@ export default function TourPage() {
     st.camera = camera;
 
     const sceneTitle = new THREE.Scene();
-    sceneTitle.background = new THREE.Color(0x1d2b24);
-    sceneTitle.add(new THREE.AmbientLight(0xfff2df, 0.7));
-    const warm = new THREE.DirectionalLight(0xffc98a, 1.2);
-    warm.position.set(4, 6, 3);
+    sceneTitle.background = new THREE.Color(0xdfe9e4);
+    sceneTitle.fog = new THREE.Fog(0xdfe9e4, 28, 70);
+    sceneTitle.add(new THREE.HemisphereLight(0xcfe0f5, 0x8a9a7a, 1.0));
+    sceneTitle.add(new THREE.AmbientLight(0xfff4e2, 0.35));
+    const warm = new THREE.DirectionalLight(0xffdfb0, 2.4);
+    warm.position.set(6, 9, 5);
+    warm.castShadow = true;
+    warm.shadow.mapSize.set(1024, 1024);
+    warm.shadow.camera.left = -14;
+    warm.shadow.camera.right = 14;
+    warm.shadow.camera.top = 14;
+    warm.shadow.camera.bottom = -14;
     sceneTitle.add(warm);
     const fireflies = (() => {
       const n = 140;
@@ -269,6 +281,13 @@ export default function TourPage() {
       try {
         const ext = await loadOne(URLS.exterior, "Cafe exterior…", 0, 25);
         if (dead) return;
+        ext.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.isMesh) {
+            m.castShadow = true;
+            m.receiveShadow = true;
+          }
+        });
         sceneTitle.add(ext);
         setPhase("title");
         const [interior, loreen, zhai] = await Promise.all([
