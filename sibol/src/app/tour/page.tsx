@@ -22,7 +22,7 @@ const URLS = {
 // Inline from sibol/GLBs/web/waypoints.json (gitignored) so builds don't depend on it.
 const WAYPOINTS: Record<string, { position: [number, number, number]; target: [number, number, number]; label: string }> = {
   WP_Main: { position: [0.0, -5.0, 1.6], target: [-0.3, 1.5, 1.0], label: "Entrance" },
-  WP_Counter: { position: [0.6, -2.2, 1.5], target: [-0.85, -2.0, 0.9], label: "Counter" },
+  WP_Counter: { position: [0.9, -3.1, 1.6], target: [-0.85, -2.0, 0.9], label: "Counter" },
   WP_PC: { position: [1.8, -1.8, 2.0], target: [0.1, -2.7, 1.1], label: "Order PC" },
   WP_Zhai: { position: [-0.55, 2.8, 1.55], target: [-2.0, 4.3, 0.8], label: "Zhai" },
   WP_Wall: { position: [0.3, 2.8, 1.6], target: [-0.3, 4.75, 1.45], label: "Freedom Wall" },
@@ -316,6 +316,9 @@ export default function TourPage() {
         }
       }
       for (const { mixer } of st.mixers.values()) mixer.update(dt || 0.016);
+      // Screen-plane arm droop: rotate about the camera-forward axis so the
+      // result never depends on the rigger's bone roll. Opposite signs per arm.
+      const fwd = new THREE.Vector3().subVectors(st.look, st.camera.position).normalize();
       // Procedural idle: sway spines, bob heads, breathe arms. Runs after the
       // mixer so single-frame Meshy clips can't freeze the cast.
       for (const [nm, c] of st.mixers) {
@@ -342,8 +345,8 @@ export default function TourPage() {
           b.rotation.y = bs.e.y + Math.sin(t * 0.6) * 0.09;
           b.rotation.x = bs.e.x + nodEnv * 0.38;
         });
-        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? -0.38 : 0) + Math.sin(t * 1.5) * 0.035; });
-        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? 0.38 : 0) - Math.sin(t * 1.5 + 0.6) * 0.035; });
+        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? -0.06 : 0) + Math.sin(t * 1.5) * 0.035; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.34 : 0); });
+        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? 0.06 : 0) - Math.sin(t * 1.5 + 0.6) * 0.035; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.34 : 0); });
       }
       renderer.render(inTour ? sceneTour : sceneTitle, camera);
       st.raf = requestAnimationFrame(tick);
