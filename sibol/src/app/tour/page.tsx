@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const BASE =
   process.env.NEXT_PUBLIC_GLB_BASE ??
@@ -20,28 +22,28 @@ const URLS = {
 const WAYPOINTS: Record<string, { position: [number, number, number]; target: [number, number, number]; label: string }> = {
   WP_Main: { position: [0.0, -5.0, 1.6], target: [-0.3, 1.5, 1.0], label: "Entrance" },
   WP_Counter: { position: [0.6, -2.2, 1.5], target: [-1.2, -2.0, 0.9], label: "Counter" },
-  WP_PC: { position: [0.0, -3.4, 1.35], target: [-0.85, -3.55, 0.95], label: "Order PC" },
+  WP_PC: { position: [1.8, -1.8, 2.0], target: [0.1, -2.7, 1.1], label: "Order PC" },
   WP_Zhai: { position: [-0.55, 2.8, 1.55], target: [-2.0, 4.3, 0.8], label: "Zhai" },
   WP_Wall: { position: [0.3, 2.8, 1.6], target: [-0.3, 4.75, 1.45], label: "Freedom Wall" },
 };
+
+const STOP_ORDER = ["WP_Main", "WP_Counter", "WP_PC", "WP_Zhai", "WP_Wall"];
 
 // Inline from sibol/GLBs/web/dialogueMap.json.
 const LINES: Record<string, { char: string; clip: string; loop: boolean; line: string | null }[]> = {
   WP_Counter: [
     { char: "loreen", clip: "Loreen Nod", loop: false, line: "Welcome to Sibol! What can I get you?" },
-    { char: "loreen", clip: "Loreen Nod", loop: false, line: "Here's your order!" },
-    { char: "loreen", clip: "Loreen Nod", loop: false, line: "Thanks, come again!" },
-  ],
-  WP_Zhai: [
-    { char: "zhai", clip: "Critic Idle", loop: true, line: "Oh. Another customer." },
-    { char: "zhai", clip: "Taste Test", loop: false, line: "Let me judge this." },
-    { char: "zhai", clip: "Delighted Verdict", loop: false, line: "Okay... this slaps." },
-    { char: "zhai", clip: "Unimpressed Stare", loop: true, line: "I've had better. Much better." },
-    { char: "zhai", clip: "Sassy Dismissal", loop: false, line: "We're done here." },
+    { char: "loreen", clip: "Loreen Idle", loop: true, line: "Take a look around, or browse the menu when you're ready." },
+    { char: "loreen", clip: "Loreen Nod", loop: false, line: "We'll make it fresh. Thanks for stopping by!" },
   ],
 };
 
 const LOWER = ["hip", "thigh", "shin", "foot", "leg", "root"];
+const ZHAI_TASTE = { char: "zhai", clip: "Taste Test", loop: false, line: "Let me judge this." };
+const ZHAI_VERDICTS = [
+  { clip: "Delighted Verdict", line: "Okay... this slaps." },
+  { clip: "Unimpressed Stare", line: "I've had better. Much better." },
+];
 
 // Live waypoints: JSON snapshot above is in BLENDER convention [x, depth-y, up-z].
 // bl() converts to three [x, up-y, -depth-z]. GLB empty world positions are
@@ -61,14 +63,20 @@ export default function TourPage() {
   const [loadLabel, setLoadLabel] = useState("Cafe exterior…");
   const [wp, setWp] = useState("WP_Main");
   const [err, setErr] = useState("");
+  const [dialogueStep, setDialogueStep] = useState(0);
+  const [zhaiVerdict, setZhaiVerdict] = useState("");
+  const [animationNotice, setAnimationNotice] = useState("");
+  const [isMoving, setIsMoving] = useState(false);
   const live = useRef({
     renderer: null as THREE.WebGLRenderer | null,
     camera: null as THREE.PerspectiveCamera | null,
     look: new THREE.Vector3(0, 1.2, 0),
     tweening: false,
-    mixers: new Map<string, { mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; current: THREE.AnimationAction | null }>(),
+    mixers: new Map<string, { mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; current: THREE.AnimationAction | null; base: THREE.AnimationAction | null }>(),
     raf: 0,
     pointer: { x: 0, y: 0 },
+    dragging: false,
+    lastPointer: { x: 0, y: 0 },
   });
 
   const fadeTo = (target: number, ms = 800) =>
@@ -118,21 +126,22 @@ export default function TourPage() {
 
   const playLine = (char: string, clip: string, loop: boolean) => {
     const c = live.current.mixers.get(char);
-    if (!c) return;
+    if (!c) return false;
     // Procedural nod/shake envelope (Meshy clips are single-frame).
     const proc = (c as unknown as { proc?: { nod: number } }).proc;
     if (proc) proc.nod = 1;
-    let next = c.actions.get(clip);
+    const next = c.actions.get(clip);
     if (!next) {
-      next = [...c.actions.values()][0];
-      if (!next) return;
+      const message = `${char} gesture "${clip}" is missing from the loaded model.`;
+      console.warn(`[sibol] ${message}`);
+      setAnimationNotice(message);
+      return false;
     }
+    setAnimationNotice("");
+    if (loop && next.getClip().duration < 0.1) return true;
     next.enabled = true;
-    try {
-      next.reset();
-    } catch {
-      /* best effort */
-    }
+    next.reset();
+    next.setEffectiveWeight(1);
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
     next.clampWhenFinished = !loop;
     if (c.current && c.current !== next) {
@@ -143,6 +152,12 @@ export default function TourPage() {
       }
     } else next.play();
     c.current = next;
+    if (c.base) {
+      c.base.enabled = true;
+      c.base.setEffectiveWeight(1);
+      c.base.play();
+    }
+    return true;
   };
 
   useEffect(() => {
@@ -157,8 +172,14 @@ export default function TourPage() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     mount.appendChild(renderer.domElement);
+    // Image-based lighting so Principled BSDF reads like Blender's studio
+    // setup instead of flat ambient. No downloads — generated locally.
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    renderer.domElement.style.touchAction = "none";
+    renderer.domElement.style.cursor = "grab";
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
     // Front of the diorama, down the path axis: Blender (−1,−11,2.6) → three below.
     camera.position.set(-1, 2.6, 11);
@@ -168,6 +189,8 @@ export default function TourPage() {
 
     const sceneTitle = new THREE.Scene();
     sceneTitle.background = new THREE.Color(0xd8e4dc);
+    sceneTitle.environment = envTex;
+    sceneTitle.environmentIntensity = 0.5;
     sceneTitle.add(new THREE.HemisphereLight(0xcfe0f5, 0x8a9a7a, 1.0));
     sceneTitle.add(new THREE.AmbientLight(0xfff4e2, 0.35));
     const warm = new THREE.DirectionalLight(0xffdfb0, 2.4);
@@ -210,6 +233,8 @@ export default function TourPage() {
 
     const sceneTour = new THREE.Scene();
     sceneTour.background = new THREE.Color(0x141a17);
+    sceneTour.environment = envTex;
+    sceneTour.environmentIntensity = 0.65;
     sceneTour.add(new THREE.AmbientLight(0xfff2df, 0.9));
     const key = new THREE.DirectionalLight(0xffe7c4, 1.1);
     key.position.set(3, 5, 2);
@@ -219,6 +244,35 @@ export default function TourPage() {
       st.pointer.x = (e.clientX / window.innerWidth - 0.5) * 2;
       st.pointer.y = (e.clientY / window.innerHeight - 0.5) * 2;
     };
+    const onDragStart = (e: PointerEvent) => {
+      if (!st.camera || st.tweening || !st.mixers.size || !renderer.domElement.isConnected) return;
+      st.dragging = true;
+      st.lastPointer = { x: e.clientX, y: e.clientY };
+      renderer.domElement.style.cursor = "grabbing";
+      renderer.domElement.setPointerCapture(e.pointerId);
+    };
+    const onDrag = (e: PointerEvent) => {
+      if (!st.dragging || st.tweening) return;
+      const dx = e.clientX - st.lastPointer.x;
+      const dy = e.clientY - st.lastPointer.y;
+      st.lastPointer = { x: e.clientX, y: e.clientY };
+      const offset = camera.position.clone().sub(st.look);
+      const spherical = new THREE.Spherical().setFromVector3(offset);
+      spherical.theta -= dx * 0.004;
+      spherical.phi = THREE.MathUtils.clamp(spherical.phi + dy * 0.004, 0.25, 2.85);
+      camera.position.copy(st.look).add(new THREE.Vector3().setFromSpherical(spherical));
+      camera.lookAt(st.look);
+    };
+    const onDragEnd = (e: PointerEvent) => {
+      st.dragging = false;
+      renderer.domElement.style.cursor = "grab";
+      if (renderer.domElement.hasPointerCapture(e.pointerId))
+        renderer.domElement.releasePointerCapture(e.pointerId);
+    };
+    renderer.domElement.addEventListener("pointerdown", onDragStart);
+    renderer.domElement.addEventListener("pointermove", onDrag);
+    renderer.domElement.addEventListener("pointerup", onDragEnd);
+    renderer.domElement.addEventListener("pointercancel", onDragEnd);
     window.addEventListener("pointermove", onPointer);
     const onResize = () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -242,13 +296,14 @@ export default function TourPage() {
         (fireflies.material as THREE.PointsMaterial).opacity = 0.65 + Math.sin(t * 2.1) * 0.25;
         warm.intensity = 1.2 + Math.sin(t * 3.7) * 0.08;
       } else if (!st.tweening) {
-        // View only: no user movement — gentle idle sway around the waypoint.
-        camera.position.y += Math.sin(t * 0.8) * 0.0006;
-        camera.lookAt(
-          st.look.x + Math.sin(t * 0.5) * 0.03,
-          st.look.y + Math.sin(t * 0.7) * 0.02,
-          st.look.z,
-        );
+        if (!st.dragging) {
+          camera.position.y += Math.sin(t * 0.8) * 0.0006;
+          camera.lookAt(
+            st.look.x + Math.sin(t * 0.5) * 0.03,
+            st.look.y + Math.sin(t * 0.7) * 0.02,
+            st.look.z,
+          );
+        }
       }
       for (const { mixer } of st.mixers.values()) mixer.update(dt || 0.016);
       // Procedural idle: sway spines, bob heads, breathe arms. Runs after the
@@ -345,6 +400,11 @@ export default function TourPage() {
           );
           if (tracks.length !== c.tracks.length && tracks.length > 0)
             c = new THREE.AnimationClip(clip.name, clip.duration, tracks);
+        } else if (seatedBase && clip.name === seatedBase) {
+          const tracks = c.tracks.filter((tr) =>
+            LOWER.some((b) => tr.name.toLowerCase().includes(b)),
+          );
+          c = new THREE.AnimationClip(clip.name, clip.duration, tracks);
         }
         actions.set(clip.name, mixer.clipAction(c));
         if (clip === root.animations[0] || clip.name === "Loreen Nod" || clip.name === "ZhaiSit") {
@@ -354,7 +414,7 @@ export default function TourPage() {
           );
         }
       }
-      st.mixers.set(name, { mixer, actions, current: null });
+      st.mixers.set(name, { mixer, actions, current: null, base: null });
       // Procedural life layer: Meshy gesture clips are single-frame, so idle
       // sway + nods are synthesized on the bones every frame (see tick).
       const entry = st.mixers.get(name)!;
@@ -374,7 +434,7 @@ export default function TourPage() {
         const base = actions.get(seatedBase)!;
         base.setLoop(THREE.LoopRepeat, Infinity);
         base.play();
-        st.mixers.get(name)!.current = base;
+        st.mixers.get(name)!.base = base;
       }
     };
 
@@ -397,7 +457,8 @@ export default function TourPage() {
           loadOne(URLS.zhai, "Zhai…", 70, 25),
         ]);
         if (dead) return;
-        // Ground truth: authored waypoint empties inside the GLB beat the JSON snapshot.
+        // Keep authored GLB camera positions, except for the clear customer-side
+        // POS framing override in the inline waypoint snapshot.
         {
           const v = new THREE.Vector3();
           const hits: string[] = [];
@@ -408,6 +469,7 @@ export default function TourPage() {
             const id = low === "pc" ? "WP_PC" : ("WP_" + low.charAt(0).toUpperCase() + low.slice(1));
             if (!(id in ACTIVE_WP)) return;
             o.getWorldPosition(v);
+            if (id === "WP_PC") return;
             ACTIVE_WP = {
               ...ACTIVE_WP,
               [id]: { ...ACTIVE_WP[id], position: [v.x, v.y, v.z] },
@@ -443,13 +505,16 @@ export default function TourPage() {
       cancelAnimationFrame(st.raf);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("resize", onResize);
+      renderer.domElement.removeEventListener("pointerdown", onDragStart);
+      renderer.domElement.removeEventListener("pointermove", onDrag);
+      renderer.domElement.removeEventListener("pointerup", onDragEnd);
+      renderer.domElement.removeEventListener("pointercancel", onDragEnd);
       renderer.dispose();
       if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement);
       st.mixers.clear();
       st.renderer = null;
       st.camera = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -474,6 +539,8 @@ export default function TourPage() {
     }
     setPhase("tour");
     setWp("WP_Main");
+    setDialogueStep(0);
+    setZhaiVerdict("");
     await fadeTo(0, 600);
     // Idle loops so nobody is frozen on arrival.
     playLine("loreen", "Loreen Idle", true);
@@ -481,20 +548,35 @@ export default function TourPage() {
   };
 
   const goWp = async (id: string) => {
+    if (isMoving) return;
+    setIsMoving(true);
     setWp(id);
+    setDialogueStep(0);
+    setZhaiVerdict("");
+    setAnimationNotice("");
     const w = ACTIVE_WP[id];
-    await tweenCam(w.position, w.target, 1100);
-    if (id === "WP_Counter") playLine("loreen", "Loreen Nod", false);
-    if (id === "WP_Zhai") playLine("zhai", "Critic Idle", true);
+    try {
+      await tweenCam(w.position, w.target, 1100);
+      if (id === "WP_Counter") playLine("loreen", LINES.WP_Counter[0].clip, false);
+      if (id === "WP_Zhai") playLine("zhai", "Critic Idle", true);
+    } finally {
+      setIsMoving(false);
+    }
+  };
+
+  const goToAdjacentStop = (direction: -1 | 1) => {
+    const index = STOP_ORDER.indexOf(wp);
+    const next = STOP_ORDER[index + direction];
+    if (next) void goWp(next);
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-black">
       <div ref={mountRef} className="absolute inset-0" />
       <div ref={fadeRef} className="absolute inset-0 bg-white" style={{ opacity: 0, pointerEvents: "none" }} />
-      <a href="/" className="absolute left-4 top-4 z-30 rounded-full bg-black/50 px-4 py-2 text-sm text-white backdrop-blur">
+      <Link href="/" className="absolute left-4 top-4 z-30 rounded-full bg-black/50 px-4 py-2 text-sm text-white backdrop-blur">
         ← Sibol
-      </a>
+      </Link>
       {(phase === "loading-exterior" || phase === "entering") && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-sibol-green text-sibol-cream">
           <p className="text-xs uppercase tracking-[0.25em] opacity-80">Sibol Cafe</p>
@@ -514,9 +596,9 @@ export default function TourPage() {
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-sibol-green text-sibol-cream">
           <p className="font-display text-2xl">The door is stuck</p>
           <p className="mt-2 text-sm opacity-80">{err}</p>
-          <a href="/menu" className="mt-4 rounded-full bg-sibol-cream px-6 py-2 font-bold text-sibol-green">
+          <Link href="/menu" className="mt-4 rounded-full bg-sibol-cream px-6 py-2 font-bold text-sibol-green">
             Skip to the 2D menu ↓
-          </a>
+          </Link>
         </div>
       )}
       {phase === "tour" && (
@@ -526,42 +608,119 @@ export default function TourPage() {
               <button
                 key={id}
                 onClick={() => goWp(id)}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm backdrop-blur ${id === wp ? "bg-sibol-cream font-bold text-sibol-green" : "bg-black/50 text-white"}`}
+                disabled={isMoving}
+                aria-pressed={id === wp}
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm backdrop-blur disabled:opacity-60 ${id === wp ? "bg-sibol-cream font-bold text-sibol-green" : "bg-black/50 text-white"}`}
               >
                 {w.label}
               </button>
             ))}
           </div>
-          <div className="mx-auto max-w-2xl rounded-xl bg-black/55 p-3 text-white backdrop-blur">
-            {wp === "WP_PC" ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="text-sm opacity-80">Ordering PC — same 2D flow, same prices.</div>
-                <a href="/menu" className="ml-auto rounded-full bg-sibol-cream px-5 py-2 text-sm font-bold text-sibol-green">
-                  Open the menu ↓
-                </a>
-              </div>
-            ) : wp === "WP_Wall" ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="text-sm opacity-80">Freedom Wall — notes are moderated first.</div>
-                <a href="/wall" className="ml-auto rounded-full bg-sibol-cream px-5 py-2 text-sm font-bold text-sibol-green">
-                  Visit the wall →
-                </a>
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                {(LINES[wp] ?? []).map((l, i) => (
-                  <div key={i} className="flex items-center gap-3 text-sm">
+          <div className="mx-auto max-w-2xl rounded-xl bg-black/65 p-4 text-white shadow-xl backdrop-blur">
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="mr-auto text-sm opacity-80">Drag to look around · Choose a stop to explore</p>
+              {wp !== "WP_Main" && (
+                <button onClick={() => goToAdjacentStop(-1)} disabled={isMoving} className="rounded-full border border-white/40 px-3 py-1 text-xs disabled:opacity-40">
+                  ← Previous
+                </button>
+              )}
+              {wp !== "WP_Wall" && (
+                <button onClick={() => goToAdjacentStop(1)} disabled={isMoving} className="rounded-full border border-white/40 px-3 py-1 text-xs disabled:opacity-40">
+                  Next stop →
+                </button>
+              )}
+            </div>
+            <div className="mt-3 border-t border-white/20 pt-3">
+              {wp === "WP_Main" && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-sm">Welcome to Sibol. Start at the counter, then explore the ordering screen, Zhai&apos;s seat, and the Freedom Wall.</p>
+                  <button onClick={() => goWp("WP_Counter")} disabled={isMoving} className="ml-auto rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green disabled:opacity-60">
+                    Start the tour
+                  </button>
+                </div>
+              )}
+              {wp === "WP_Counter" && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="min-w-[14rem] flex-1 text-sm" aria-live="polite">
+                    {LINES.WP_Counter[dialogueStep]?.line}
+                  </p>
+                  <button
+                    onClick={() => {
+                      const line = LINES.WP_Counter[dialogueStep];
+                      if (line) playLine(line.char, line.clip, line.loop);
+                    }}
+                    className="rounded-full border border-sibol-cream px-3 py-1 text-xs"
+                  >
+                    Replay
+                  </button>
+                  {dialogueStep < LINES.WP_Counter.length - 1 ? (
                     <button
-                      onClick={() => playLine(l.char, l.clip, l.loop)}
-                      className="rounded-full border border-sibol-cream px-3 py-0.5 font-bold"
+                      onClick={() => {
+                        const next = dialogueStep + 1;
+                        setDialogueStep(next);
+                        const line = LINES.WP_Counter[next];
+                        playLine(line.char, line.clip, line.loop);
+                      }}
+                      className="rounded-full border border-white/40 px-3 py-1 text-xs"
                     >
-                      ▶
+                      Continue
                     </button>
-                    <span className="opacity-85">{l.line ?? l.clip}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ) : (
+                    <Link href="/menu" className="rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green">
+                      Browse the menu
+                    </Link>
+                  )}
+                </div>
+              )}
+              {wp === "WP_PC" && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="mr-auto text-sm">Ready to order? The full menu, prices, and cart are here.</p>
+                  <Link href="/menu" className="rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green">
+                    Open the menu
+                  </Link>
+                </div>
+              )}
+              {wp === "WP_Zhai" && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="mr-auto text-sm" aria-live="polite">
+                    {zhaiVerdict || (dialogueStep === 0 ? "Oh. Another customer." : ZHAI_TASTE.line)}
+                  </p>
+                  {!dialogueStep ? (
+                    <button
+                      onClick={() => {
+                        setDialogueStep(1);
+                        playLine(ZHAI_TASTE.char, ZHAI_TASTE.clip, ZHAI_TASTE.loop);
+                      }}
+                      className="rounded-full border border-white/40 px-3 py-1 text-xs"
+                    >
+                      Let Zhai taste it
+                    </button>
+                  ) : (
+                    ZHAI_VERDICTS.map((verdict) => (
+                      <button
+                        key={verdict.clip}
+                        onClick={() => {
+                          setZhaiVerdict(verdict.line);
+                          playLine("zhai", verdict.clip, verdict.clip === "Unimpressed Stare");
+                        }}
+                        className="rounded-full border border-white/40 px-3 py-1 text-xs"
+                      >
+                        {verdict.clip === "Delighted Verdict" ? "Good review" : "Bad review"}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+              {wp === "WP_Wall" && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="mr-auto text-sm">Leave a note for the Sibol community. Posts are reviewed before they appear.</p>
+                  <Link href="/wall" className="rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green">
+                    Visit the Freedom Wall
+                  </Link>
+                </div>
+              )}
+              {animationNotice && <p className="mt-2 text-xs text-amber-200" role="status">{animationNotice}</p>}
+            </div>
           </div>
         </div>
       )}
