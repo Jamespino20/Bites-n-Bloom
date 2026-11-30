@@ -877,6 +877,9 @@ export default function TourPage() {
           // Hide the Pexels stock-photo poster plane (wrong texture for a menu
           // board) — longstanding removal request. Cork, frame, photos stay.
           if (/^pexels/i.test(o.name)) o.visible = false;
+          // Hide the oversized forest print that covers the baked
+          // "let coffee connect us" wall lettering.
+          if (/^one-point-linear-perspective/i.test(o.name)) o.visible = false;
         });
         // Live cork board: canvas texture sized from the real BD_BoardCork
         // bounds (its node scale is not its world size — measure, don't assume).
