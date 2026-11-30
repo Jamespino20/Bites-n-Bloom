@@ -345,8 +345,8 @@ export default function TourPage() {
           b.rotation.y = bs.e.y + Math.sin(t * 0.6) * 0.09;
           b.rotation.x = bs.e.x + nodEnv * 0.38;
         });
-        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? -0.06 : 0) + Math.sin(t * 1.5) * 0.035; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.34 : 0); });
-        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? 0.06 : 0) - Math.sin(t * 1.5 + 0.6) * 0.035; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.34 : 0); });
+        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? -0.06 : 0) + Math.sin(t * 1.5) * 0.035; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.34 : 0); });
+        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? 0.06 : 0) - Math.sin(t * 1.5 + 0.6) * 0.035; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.34 : 0); });
       }
       renderer.render(inTour ? sceneTour : sceneTitle, camera);
       st.raf = requestAnimationFrame(tick);
