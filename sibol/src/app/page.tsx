@@ -22,7 +22,7 @@ export default function Home() {
             Browse the menu ↓
           </a>
           <a
-            href="https://bites-and-bloom.vercel.app/3d-cafe.html"
+            href="/tour"
             className="rounded-full border border-sibol-cream px-6 py-3"
           >
             Walk the 3D cafe →
