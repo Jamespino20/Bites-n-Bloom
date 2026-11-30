@@ -277,6 +277,11 @@ export default function TourPage() {
     const register = (root: THREE.Group, name: string, seatedBase: string | null) => {
       const mixer = new THREE.AnimationMixer(root);
       const actions = new Map<string, THREE.AnimationAction>();
+      const boneNames: string[] = [];
+      root.traverse((o) => {
+        if ((o as THREE.Bone).isBone) boneNames.push(o.name);
+      });
+      console.log(`[sibol] ${name} bones (${boneNames.length}):`, boneNames.slice(0, 30).join(" | "));
       for (const clip of root.animations ?? []) {
         let c: THREE.AnimationClip = clip;
         if (seatedBase && clip.name !== seatedBase) {
@@ -287,6 +292,12 @@ export default function TourPage() {
             c = new THREE.AnimationClip(clip.name, clip.duration, tracks);
         }
         actions.set(clip.name, mixer.clipAction(c));
+        if (clip === root.animations[0] || clip.name === "Loreen Nod" || clip.name === "ZhaiSit") {
+          console.log(
+            `[sibol] ${name} clip "${clip.name}" tracks:`,
+            clip.tracks.slice(0, 6).map((t) => t.name).join(" | "),
+          );
+        }
       }
       st.mixers.set(name, { mixer, actions, current: null });
       if (seatedBase && actions.get(seatedBase)) {
