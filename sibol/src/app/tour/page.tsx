@@ -177,6 +177,7 @@ export default function TourPage() {
     dragging: false,
     lastPointer: { x: 0, y: 0 },
     wallTimer: 0,
+    loreen: null as THREE.Group | null,
   });
 
   useEffect(() => {
@@ -832,6 +833,7 @@ export default function TourPage() {
         loreen.position.set(-1.2, -0.05, 1.35);
         // This waypoint is centered on her customer-facing axis.
         loreen.rotation.y = 0;
+        live.current.loreen = loreen;
         const isPexelsAsset = (material: THREE.Material) => {
           if (/pexels/i.test(material.name)) return true;
           return Object.values(material).some(
@@ -986,6 +988,18 @@ export default function TourPage() {
       if (id === "WP_Counter") playLine("loreen", IDLE_BASE, true);
       if (id === "WP_Zhai") playLine("zhai", "ZhaiSit", true);
       if (id === "WP_Wall") void refreshWall();
+      // At the counter she squares up to the customer like the reference
+      // counter shot; elsewhere she holds her default facing.
+      const st = live.current;
+      if (st.loreen && st.camera) {
+        if (id === "WP_Counter") {
+          const dx = st.camera.position.x - st.loreen.position.x;
+          const dz = st.camera.position.z - st.loreen.position.z;
+          st.loreen.rotation.y = Math.atan2(dx, dz);
+        } else {
+          st.loreen.rotation.y = 0;
+        }
+      }
     } finally {
       setIsMoving(false);
     }
