@@ -744,8 +744,8 @@ export default function TourPage() {
             const d0 = Y.clone().applyQuaternion(wq).normalize();
             const q = new THREE.Quaternion().setFromUnitVectors(d0, want[k]);
             // Overshoot: the base pose sits raised, so the nominal
-            // correction only reaches level. 1.8x lands clearly relaxed.
-            proc.droop[k] = new THREE.Quaternion().slerp(q, 1.8);
+            // correction only reaches level. 1.25x lands clearly relaxed.
+            proc.droop[k] = new THREE.Quaternion().slerp(q, 1.25);
           }
         }
         return proc;
