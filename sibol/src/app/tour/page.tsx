@@ -360,35 +360,6 @@ export default function TourPage() {
       st.pointer.x = (e.clientX / window.innerWidth - 0.5) * 2;
       st.pointer.y = (e.clientY / window.innerHeight - 0.5) * 2;
     };
-    const onDragStart = (e: PointerEvent) => {
-      if (!st.camera || st.tweening || !st.mixers.size || !renderer.domElement.isConnected) return;
-      st.dragging = true;
-      st.lastPointer = { x: e.clientX, y: e.clientY };
-      renderer.domElement.style.cursor = "grabbing";
-      renderer.domElement.setPointerCapture(e.pointerId);
-    };
-    const onDrag = (e: PointerEvent) => {
-      if (!st.dragging || st.tweening) return;
-      const dx = e.clientX - st.lastPointer.x;
-      const dy = e.clientY - st.lastPointer.y;
-      st.lastPointer = { x: e.clientX, y: e.clientY };
-      const offset = camera.position.clone().sub(st.look);
-      const spherical = new THREE.Spherical().setFromVector3(offset);
-      spherical.theta -= dx * 0.004;
-      spherical.phi = THREE.MathUtils.clamp(spherical.phi + dy * 0.004, 0.25, 2.85);
-      camera.position.copy(st.look).add(new THREE.Vector3().setFromSpherical(spherical));
-      camera.lookAt(st.look);
-    };
-    const onDragEnd = (e: PointerEvent) => {
-      st.dragging = false;
-      renderer.domElement.style.cursor = "grab";
-      if (renderer.domElement.hasPointerCapture(e.pointerId))
-        renderer.domElement.releasePointerCapture(e.pointerId);
-    };
-    renderer.domElement.addEventListener("pointerdown", onDragStart);
-    renderer.domElement.addEventListener("pointermove", onDrag);
-    renderer.domElement.addEventListener("pointerup", onDragEnd);
-    renderer.domElement.addEventListener("pointercancel", onDragEnd);
     window.addEventListener("pointermove", onPointer);
     const onResize = () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -413,14 +384,12 @@ export default function TourPage() {
         (fireflies.material as THREE.PointsMaterial).opacity = 0.65 + Math.sin(t * 2.1) * 0.25;
         warm.intensity = 1.2 + Math.sin(t * 3.7) * 0.08;
       } else if (!st.tweening) {
-        if (!st.dragging) {
-          camera.position.y += Math.sin(t * 0.8) * 0.0006;
-          camera.lookAt(
-            st.look.x + Math.sin(t * 0.5) * 0.03,
-            st.look.y + Math.sin(t * 0.7) * 0.02,
-            st.look.z,
-          );
-        }
+        camera.position.y += Math.sin(t * 0.8) * 0.0006;
+        camera.lookAt(
+          st.look.x + Math.sin(t * 0.5) * 0.03,
+          st.look.y + Math.sin(t * 0.7) * 0.02,
+          st.look.z,
+        );
       }
       for (const { mixer } of st.mixers.values()) mixer.update(dt || 0.016);
       // Screen-plane arm droop: rotate about the camera-forward axis so the
@@ -440,7 +409,7 @@ export default function TourPage() {
         if (!P) continue;
         // Calm the cast: sway freezes while the camera travels so limbs can't
         // windmill mid-tween, and amplitudes stay conversational.
-        const move = !st.tweening && !st.dragging ? 1 : 0.12;
+        const move = !st.tweening ? 1 : 0.12;
         if (P.nod > 0) P.nod = Math.max(0, P.nod - dt * 1.1);
         const nodEnv = Math.sin(Math.min(1, 1 - P.nod) * Math.PI);
         // Auto-blink from the rig's own morphs (v2 faces).
@@ -706,10 +675,6 @@ export default function TourPage() {
       window.clearInterval(st.wallTimer);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("resize", onResize);
-      renderer.domElement.removeEventListener("pointerdown", onDragStart);
-      renderer.domElement.removeEventListener("pointermove", onDrag);
-      renderer.domElement.removeEventListener("pointerup", onDragEnd);
-      renderer.domElement.removeEventListener("pointercancel", onDragEnd);
       renderer.dispose();
       if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement);
       st.mixers.clear();
