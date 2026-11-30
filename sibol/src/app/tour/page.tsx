@@ -36,8 +36,8 @@ const WAYPOINTS: Record<
     label: "Entrance",
   },
   WP_Counter: {
-    position: [1.1, -3.7, 1.7],
-    target: [-1.2, -1.35, 1.05],
+    position: [-1.2, -3.8, 1.7],
+    target: [-1.2, -1.35, 1.45],
     label: "Counter",
   },
   WP_PC: {
@@ -73,7 +73,7 @@ const LINES: Record<
     },
     {
       char: "loreen",
-      clip: "Loreen | Rig Neutral",
+      clip: "Loreen | Clasped Hands",
       loop: true,
       line: "Take a look around, or browse the menu when you're ready.",
     },
@@ -92,8 +92,8 @@ const LINES: Record<
   ],
 };
 
-// Calm base loop: the full Idle gesticulates, so arrivals rest on rig neutral.
-const IDLE_BASE = "Loreen | Rig Neutral";
+// Use the authored resting pose; the Rig Neutral clip is an arms-out T-pose.
+const IDLE_BASE = "Loreen | Clasped Hands";
 
 const LOWER = ["hip", "thigh", "shin", "foot", "leg", "root"];
 const ZHAI_TASTE = {
@@ -514,8 +514,7 @@ export default function TourPage() {
         );
       }
       for (const { mixer } of st.mixers.values()) mixer.update(dt || 0.016);
-      // Procedural idle: sway spines, bob heads, breathe arms. Runs after the
-      // mixer so single-frame Meshy clips can't freeze the cast.
+      // Procedural idle stays on the spine/head; authored clips own the arms.
       for (const [nm, c] of st.mixers) {
         const P = (
           c as unknown as {
@@ -526,7 +525,6 @@ export default function TourPage() {
               blink: number;
               nextBlink: number;
               morph: THREE.SkinnedMesh | null;
-              droop: Record<string, THREE.Quaternion>;
             };
           }
         ).proc;
@@ -574,14 +572,6 @@ export default function TourPage() {
         at("hair", (b, bs) => {
           b.rotation.x = bs.e.x + Math.sin(t * 1.1 + 0.5) * 0.03 * move;
           b.rotation.z = bs.e.z + Math.sin(t * 0.8) * 0.02 * move;
-        });
-        at("upperarmL", (b, bs) => {
-          b.rotation.z = bs.e.z + Math.sin(t * 1.5) * 0.02 * move;
-          if (P.droop.upperarmL) b.quaternion.premultiply(P.droop.upperarmL);
-        });
-        at("upperarmR", (b, bs) => {
-          b.rotation.z = bs.e.z - Math.sin(t * 1.5 + 0.6) * 0.02 * move;
-          if (P.droop.upperarmR) b.quaternion.premultiply(P.droop.upperarmR);
         });
       }
       renderer.render(inTour ? sceneTour : sceneTitle, camera);
@@ -694,8 +684,6 @@ export default function TourPage() {
         hips: find("hips"),
         spine: find("spine"),
         head: find("head"),
-        upperarmL: find("upperarmL"),
-        upperarmR: find("upperarmR"),
         hair: find("hair_follow"),
       };
       const base: Record<string, { p: THREE.Vector3; e: THREE.Euler }> = {};
@@ -709,7 +697,6 @@ export default function TourPage() {
           blink: number;
           nextBlink: number;
           morph: THREE.SkinnedMesh | null;
-          droop: Record<string, THREE.Quaternion>;
         } = {
           bones: pb,
           base,
@@ -725,29 +712,7 @@ export default function TourPage() {
             });
             return found;
           })(),
-          droop: {},
         };
-        // Self-calibrating droop: rotate each upper arm from its bind
-        // direction to a relaxed down-out direction, in world space.
-        // Recomputed never — applied every frame after the mixer.
-        if (name === "loreen") {
-          const Y = new THREE.Vector3(0, 1, 0);
-          const want: Record<string, THREE.Vector3> = {
-            upperarmL: new THREE.Vector3(-0.42, -0.9, 0.12).normalize(),
-            upperarmR: new THREE.Vector3(0.42, -0.9, 0.12).normalize(),
-          };
-          for (const k of Object.keys(want)) {
-            const b = pb[k];
-            if (!b) continue;
-            const wq = new THREE.Quaternion();
-            b.getWorldQuaternion(wq);
-            const d0 = Y.clone().applyQuaternion(wq).normalize();
-            const q = new THREE.Quaternion().setFromUnitVectors(d0, want[k]);
-            // Overshoot: the base pose sits raised, so the nominal
-            // correction only reaches level. 1.25x lands clearly relaxed.
-            proc.droop[k] = new THREE.Quaternion().slerp(q, 1.25);
-          }
-        }
         return proc;
       })();
       if (seatedBase && actions.get(seatedBase)) {
@@ -865,18 +830,36 @@ export default function TourPage() {
         // own baked placement (corner chair), so only Loreen is moved.
         // Three-space: Loreen behind the counter facing customers (+z).
         loreen.position.set(-1.2, -0.05, 1.35);
-        // Turntable result: rotY 0 faces the Counter camera (angled 3/4);
-        // any ±90° shows back or flat profile. She already faces +z customers.
+        // This waypoint is centered on her customer-facing axis.
         loreen.rotation.y = 0;
+        const isPexelsAsset = (material: THREE.Material) => {
+          if (/pexels/i.test(material.name)) return true;
+          return Object.values(material).some(
+            (value) => value instanceof THREE.Texture && /pexels/i.test(value.name),
+          );
+        };
+        // GLB export renamed the stock image texture to Untitled-5-01 and
+        // reused it on the counter display; its wall frame is a separate mesh.
         interior.traverse((o) => {
           const m = o as THREE.Mesh;
           if (m.isMesh) {
             m.castShadow = true;
             m.receiveShadow = true;
+            const materials = Array.isArray(m.material) ? m.material : [m.material];
+            const isLegacyPexelsPhoto =
+              o.name === "Plane026_2" ||
+              materials.some((material) =>
+                Object.values(material).some(
+                  (value) =>
+                    value instanceof THREE.Texture &&
+                    value.name === "Untitled-5-01",
+                ),
+              );
+            if (materials.some(isPexelsAsset) || isLegacyPexelsPhoto)
+              o.visible = false;
           }
-          // Hide the Pexels stock-photo poster plane (wrong texture for a menu
-          // board) — longstanding removal request. Cork, frame, photos stay.
-          if (/^pexels/i.test(o.name)) o.visible = false;
+          // Also catch GLB exports that preserve the source name on the node.
+          if (/pexels/i.test(o.name)) o.visible = false;
           // Hide the oversized forest print that covers the baked
           // "let coffee connect us" wall lettering.
           if (/^one-point-linear-perspective/i.test(o.name)) o.visible = false;
@@ -1022,6 +1005,12 @@ export default function TourPage() {
         className="absolute inset-0 bg-white"
         style={{ opacity: 0, pointerEvents: "none" }}
       />
+      <span
+        id="sibol-build-id"
+        className="absolute right-2 top-2 z-30 rounded bg-black/40 px-2 py-0.5 text-[10px] text-white/70"
+      >
+        {process.env.NEXT_PUBLIC_BUILD_ID ?? "dev"}
+      </span>
       <Link
         href="/home"
         className="absolute left-4 top-4 z-30 rounded-full bg-black/50 px-4 py-2 text-sm text-white backdrop-blur"
