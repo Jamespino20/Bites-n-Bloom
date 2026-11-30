@@ -6,7 +6,7 @@ import { peso } from "@/components/cart-provider";
 type Product = { id: string; name: string; basePrice: number; isSpecial: boolean };
 
 export function Specials() {
-  const [items, setItems] = useState<Product[]>([]);
+  const [items, setItems] = useState<Product[] | null>(null);
   useEffect(() => {
     fetch("/api/menu")
       .then((r) => r.json())
@@ -16,8 +16,23 @@ export function Specials() {
         );
         setItems(all.filter((p) => p.isSpecial).slice(0, 4));
       })
-      .catch(() => {});
+      .catch(() => setItems([]));
   }, []);
+  if (!items) {
+    return (
+      <section aria-label="Loading specials">
+        <h2 className="font-display text-2xl mb-3">House specials</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-xl bg-white/60 border border-sibol-sand p-4 flex justify-between items-center animate-pulse">
+              <span className="h-5 w-32 rounded bg-sibol-sand/70" />
+              <span className="h-5 w-16 rounded bg-sibol-sand/70" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
   if (!items.length) return null;
   return (
     <section>
