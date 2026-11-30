@@ -18,6 +18,7 @@ const TABS = [
   { id: "Claim", icon: "🌸", hint: "Verify pickup codes" },
   { id: "Menu", icon: "🍵", hint: "Availability toggles" },
   { id: "Wall", icon: "📌", hint: "Moderate notes" },
+  { id: "Team", icon: "👥", hint: "Members & roles" },
   { id: "Reports", icon: "📊", hint: "Sales snapshot" },
 ] as const;
 
@@ -95,6 +96,7 @@ export default function AdminPage() {
         {tab === "Claim" && <Claim />}
         {tab === "Menu" && <MenuCtl />}
         {tab === "Wall" && <WallMod />}
+        {tab === "Team" && <Team />}
         {tab === "Reports" && <Reports />}
       </section>
     </div>
@@ -257,8 +259,63 @@ function WallMod() {
   );
 }
 
-function Reports() {
-  const { data } = useRefresh<{
+const MEMBER_ROLES = ["CUSTOMER", "STAFF", "FLORIST", "ADMIN"] as const;
+
+function Team() {
+  const [users, setUsers] = useState<{ id: string; email: string; name: string | null; role: string }[]>([]);
+  const [msg, setMsg] = useState("");
+  const load = useCallback(async () => {
+    const res = await fetch("/api/admin/users");
+    if (res.ok) setUsers((await res.json()).users);
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const setRole = async (id: string, role: string) => {
+    const res = await fetch("/api/admin/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, role }),
+    });
+    if (res.ok) {
+      setUsers((us) => us.map((u) => (u.id === id ? { ...u, role } : u)));
+      setMsg("");
+    } else {
+      setMsg((await res.json()).error ?? "Couldn't update role.");
+    }
+  };
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm opacity-70">
+        Anyone who signs in with Google appears here. Give staff roles to unlock the dashboard for them — no passcode needed once they have one.
+      </p>
+      {users.map((u) => (
+        <div key={u.id} className="rounded-xl bg-white border border-sibol-sand p-3 text-sm flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="font-bold truncate">{u.email}</div>
+            <div className="opacity-60 text-xs">{u.name ?? "—"}</div>
+          </div>
+          <select
+            value={u.role}
+            onChange={(e) => setRole(u.id, e.target.value)}
+            className="rounded-full border border-sibol-sand bg-white px-3 py-1.5 text-xs font-bold"
+            aria-label={`Role for ${u.email}`}
+          >
+            {MEMBER_ROLES.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+        </div>
+      ))}
+      {!users.length && <p>Loading…</p>}
+      {msg && <p className="text-sm text-red-700">{msg}</p>}
+    </div>
+  );
+}
+
+function Reports() {  const { data } = useRefresh<{
     orders: number;
     revenue: number;
     byStatus: Record<string, number>;
