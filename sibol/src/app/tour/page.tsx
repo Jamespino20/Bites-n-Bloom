@@ -24,7 +24,7 @@ const URLS = {
 // Inline from sibol/GLBs/web/waypoints.json (gitignored) so builds don't depend on it.
 const WAYPOINTS: Record<string, { position: [number, number, number]; target: [number, number, number]; label: string }> = {
   WP_Main: { position: [0.0, -5.0, 1.6], target: [-0.3, 1.5, 1.0], label: "Entrance" },
-  WP_Counter: { position: [-1.2, -3.6, 1.5], target: [-1.2, -1.35, 1.1], label: "Counter" },
+  WP_Counter: { position: [-2.5, -3.2, 1.5], target: [-1.2, -1.35, 1.05], label: "Counter" },
   WP_PC: { position: [0.5, -3.5, 1.5], target: [-0.2, -2.1, 1.15], label: "Order PC" },
   WP_Zhai: { position: [-0.55, 2.8, 1.55], target: [-2.0, 4.3, 0.8], label: "Zhai" },
   WP_Wall: { position: [0.3, 2.0, 1.7], target: [-0.4, 4.72, 1.44], label: "Freedom Wall" },
@@ -697,14 +697,17 @@ export default function TourPage() {
         // own baked placement (corner chair), so only Loreen is moved.
         // Three-space: Loreen behind the counter facing customers (+z).
         loreen.position.set(-1.2, -0.05, 1.35);
+        // Face her right ~90° (profile-ish 3/4 to the Counter camera).
+        loreen.rotation.y = -Math.PI / 2;
         interior.traverse((o) => {
           const m = o as THREE.Mesh;
           if (m.isMesh) {
             m.castShadow = true;
             m.receiveShadow = true;
           }
-          // Baked board dressing (wall text, placeholder notes) stays as
-          // authored — live customer notes append on top via the canvas.
+          // Hide the Pexels stock-photo poster plane (wrong texture for a menu
+          // board) — longstanding removal request. Cork, frame, photos stay.
+          if (/^pexels/i.test(o.name)) o.visible = false;
         });
         // Live cork board: canvas texture sized from the real BD_BoardCork
         // bounds (its node scale is not its world size — measure, don't assume).
