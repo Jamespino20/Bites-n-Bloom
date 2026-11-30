@@ -36,7 +36,7 @@ const WAYPOINTS: Record<
     label: "Entrance",
   },
   WP_Counter: {
-    position: [-1.2, -5.2, 1.35],
+    position: [0.5, -4.69, 1.35],
     target: [-1.2, -1.75, 1.0],
     label: "Counter",
   },
