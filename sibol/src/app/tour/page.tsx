@@ -560,7 +560,7 @@ export default function TourPage() {
     await fadeTo(0, 600);
     // Idle loops so nobody is frozen on arrival.
     playLine("loreen", "Loreen Idle", true);
-    playLine("zhai", "Critic Idle", true);
+    playLine("zhai", "ZhaiSit", true);
   };
 
   const goWp = async (id: string) => {
@@ -573,8 +573,10 @@ export default function TourPage() {
     const w = ACTIVE_WP[id];
     try {
       await tweenCam(w.position, w.target, 1100);
-      if (id === "WP_Counter") playLine("loreen", LINES.WP_Counter[0].clip, false);
-      if (id === "WP_Zhai") playLine("zhai", "Critic Idle", true);
+      // Single-frame Meshy clips freeze the cast if left clamped, so arrivals
+      // rest on looped idles; the nod envelope carries the gesture read.
+      if (id === "WP_Counter") playLine("loreen", "Loreen Idle", true);
+      if (id === "WP_Zhai") playLine("zhai", "ZhaiSit", true);
     } finally {
       setIsMoving(false);
     }
@@ -634,7 +636,7 @@ export default function TourPage() {
           </div>
           <div className="mx-auto max-w-2xl rounded-xl bg-black/65 p-4 text-white shadow-xl backdrop-blur">
             <div className="flex flex-wrap items-center gap-3">
-              <p className="mr-auto text-sm opacity-80">Drag to look around · Choose a stop to explore</p>
+              <p className="mr-auto text-sm opacity-80">Sit back · Choose a stop to explore</p>
               {wp !== "WP_Main" && (
                 <button onClick={() => goToAdjacentStop(-1)} disabled={isMoving} className="rounded-full border border-white/40 px-3 py-1 text-xs disabled:opacity-40">
                   ← Previous
