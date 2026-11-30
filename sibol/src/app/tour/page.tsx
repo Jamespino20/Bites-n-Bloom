@@ -599,15 +599,18 @@ export default function TourPage() {
             });
           });
           if (donors.length) {
+            // Thin the backdrop directly behind the cafe (keeps the reference's
+            // airy ridge instead of a trunk wall); sides stay dense.
+            const GROVE = TREES.filter(([x, , z], i) => !(z < -6 && Math.abs(x) < 12 && i % 2 === 0));
             const dummy = new THREE.Object3D();
             for (const d of donors) {
               const pines = new THREE.InstancedMesh(
                 d.geometry,
                 d.material as THREE.Material,
-                TREES.length,
+                GROVE.length,
               );
               pines.frustumCulled = false;
-              TREES.forEach(([x, y, z, sc, ry], i) => {
+              GROVE.forEach(([x, y, z, sc, ry], i) => {
                 dummy.position.set(x, y, z);
                 dummy.rotation.set(0, ry, 0);
                 dummy.scale.set(sc, sc, sc);
@@ -618,7 +621,7 @@ export default function TourPage() {
               pines.castShadow = true;
               sceneTitle.add(pines);
             }
-            console.log("[sibol] planted", TREES.length, "pines x", donors.length, "parts");
+            console.log("[sibol] planted", GROVE.length, "pines x", donors.length, "parts");
           } else {
             console.log("[sibol] no TREE donor found");
           }
