@@ -587,29 +587,40 @@ export default function TourPage() {
         sceneTitle.add(ext);
         // Near-field pines: the export's scatter never realized, so instance
         // the file's own tree geometry onto baked ground spots. Zero downloads.
+        // NOTE: multi-primitive TREE nodes load as Groups — donors are every
+        // mesh part under the first TREE node, instanced with shared matrices.
         {
-          let donor: THREE.Mesh[] = [];
+          const donors: THREE.Mesh[] = [];
           ext.traverse((o) => {
-            const m = o as THREE.Mesh;
-            if (!donor.length && m.isMesh && /^TREE/i.test(o.name)) donor.push(m);
-          });
-          const pine = donor[0];
-          if (pine) {
-            const pines = new THREE.InstancedMesh(pine.geometry, pine.material, TREES.length);
-            const m4 = new THREE.Matrix4();
-            const q = new THREE.Quaternion();
-            const up = new THREE.Vector3(0, 1, 0);
-            const s = new THREE.Vector3();
-            TREES.forEach(([x, y, z, sc, ry], i) => {
-              q.setFromAxisAngle(up, ry);
-              s.set(sc, sc, sc);
-              m4.compose(new THREE.Vector3(x, y, z), q, s);
-              pines.setMatrixAt(i, m4);
+            if (donors.length || !/^TREE(\.\d+)?$/i.test(o.name)) return;
+            o.traverse((c) => {
+              const m = c as THREE.Mesh;
+              if (m.isMesh) donors.push(m);
             });
-            pines.instanceMatrix.needsUpdate = true;
-            pines.castShadow = true;
-            sceneTitle.add(pines);
-            console.log("[sibol] planted", TREES.length, "pines");
+          });
+          if (donors.length) {
+            const dummy = new THREE.Object3D();
+            for (const d of donors) {
+              const pines = new THREE.InstancedMesh(
+                d.geometry,
+                d.material as THREE.Material,
+                TREES.length,
+              );
+              pines.frustumCulled = false;
+              TREES.forEach(([x, y, z, sc, ry], i) => {
+                dummy.position.set(x, y, z);
+                dummy.rotation.set(0, ry, 0);
+                dummy.scale.set(sc, sc, sc);
+                dummy.updateMatrix();
+                pines.setMatrixAt(i, dummy.matrix);
+              });
+              pines.instanceMatrix.needsUpdate = true;
+              pines.castShadow = true;
+              sceneTitle.add(pines);
+            }
+            console.log("[sibol] planted", TREES.length, "pines x", donors.length, "parts");
+          } else {
+            console.log("[sibol] no TREE donor found");
           }
         }
         setPhase("title");
