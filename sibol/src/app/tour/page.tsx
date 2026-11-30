@@ -43,9 +43,13 @@ const LINES: Record<string, { char: string; clip: string; loop: boolean; line: s
 
 const LOWER = ["hip", "thigh", "shin", "foot", "leg", "root"];
 
-// Live waypoints: JSON snapshot above, overridden at load by WP_* empties
-// baked into cafe-interior.glb when present (positions win, JSON targets stay).
-let ACTIVE_WP: typeof WAYPOINTS = WAYPOINTS;
+// Live waypoints: JSON snapshot above is in BLENDER convention [x, depth-y, up-z].
+// bl() converts to three [x, up-y, -depth-z]. GLB empty world positions are
+// already three-space and used as-is. Targets always come from converted JSON.
+const bl = (p: [number, number, number]): [number, number, number] => [p[0], p[2], -p[1]];
+let ACTIVE_WP: typeof WAYPOINTS = Object.fromEntries(
+  Object.entries(WAYPOINTS).map(([k, w]) => [k, { ...w, position: bl(w.position), target: bl(w.target) }]),
+);
 
 type Phase = "loading-exterior" | "title" | "entering" | "tour" | "error";
 
@@ -153,11 +157,11 @@ export default function TourPage() {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     mount.appendChild(renderer.domElement);
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
-    // Front of the diorama, down the path axis — matches the storefront render.
-    camera.position.set(-5.2, -5.2, 2.6);
+    // Front of the diorama, down the path axis: Blender (−1,−11,2.6) → three below.
+    camera.position.set(-1, 2.6, 11);
     st.renderer = renderer;
     st.camera = camera;
-    st.look.set(0, 0.3, 1.3);
+    st.look.set(0, 1.2, 0);
 
     const sceneTitle = new THREE.Scene();
     sceneTitle.background = new THREE.Color(0xd8e4dc);
@@ -227,9 +231,9 @@ export default function TourPage() {
       const t = clock.elapsedTime;
       const inTour = (window as unknown as { __sibolPhase?: string }).__sibolPhase === "tour";
       if (!inTour) {
-        camera.position.x += (-5.2 + st.pointer.x * 1.0 - camera.position.x) * 0.03;
-        camera.position.y += (-5.2 - st.pointer.y * 0.5 - camera.position.y) * 0.03;
-        camera.lookAt(0, 0.3, 1.3);
+        camera.position.x += (-1 + st.pointer.x * 1.0 - camera.position.x) * 0.03;
+        camera.position.y += (2.6 - st.pointer.y * 0.5 - camera.position.y) * 0.03;
+        camera.lookAt(0, 1.2, 0);
         fireflies.position.y = Math.sin(t * 0.6) * 0.25;
         (fireflies.material as THREE.PointsMaterial).opacity = 0.65 + Math.sin(t * 2.1) * 0.25;
         warm.intensity = 1.2 + Math.sin(t * 3.7) * 0.08;
@@ -374,7 +378,8 @@ export default function TourPage() {
 
   const enter = async () => {
     setPhase("entering");
-    await tweenCam([3, 2.2, 5], [0, 1.2, 0], 900);
+    // Dolly toward the door (three coords), then cut inside behind the fade.
+    await tweenCam([-0.5, 2.0, 6.5], [0, 1.2, 0], 900);
     await fadeTo(1, 500);
     for (let i = 0; i < 240; i++) {
       if ((window as unknown as { __sibolReady?: boolean }).__sibolReady) break;
