@@ -72,6 +72,7 @@ export default function TourPage() {
   // 2D screens stay mounted over the tour so the GLBs never reload.
   const [screen, setScreen] = useState<null | "menu" | "wall">(null);
   const [claimInput, setClaimInput] = useState("");
+  const claimRef = useRef<HTMLInputElement>(null);
   const [activeClaim, setActiveClaim] = useState<string | null>(null);
   useEffect(() => {
     try {
@@ -741,6 +742,7 @@ export default function TourPage() {
                   <div className="border-t border-white/20 pt-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <input
+                        ref={claimRef}
                         value={claimInput}
                         onChange={(e) => setClaimInput(e.target.value.toUpperCase().trim())}
                         placeholder="Claim code (e.g. SB-XXXX)"
@@ -748,9 +750,10 @@ export default function TourPage() {
                       />
                       <button
                         onClick={() => {
-                          if (claimInput) {
-                            try { localStorage.setItem("sibol-claim", claimInput); } catch { /* private mode */ }
-                            setActiveClaim(claimInput);
+                          const code = claimInput || claimRef.current?.value.trim().toUpperCase() || "";
+                          if (code) {
+                            try { localStorage.setItem("sibol-claim", code); } catch { /* private mode */ }
+                            setActiveClaim(code);
                           }
                         }}
                         className="rounded-full border border-white/40 px-4 py-2 text-sm"
