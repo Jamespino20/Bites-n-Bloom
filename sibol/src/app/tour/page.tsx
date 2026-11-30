@@ -43,6 +43,10 @@ const LINES: Record<string, { char: string; clip: string; loop: boolean; line: s
 
 const LOWER = ["hip", "thigh", "shin", "foot", "leg", "root"];
 
+// Live waypoints: JSON snapshot above, overridden at load by WP_* empties
+// baked into cafe-interior.glb when present (positions win, JSON targets stay).
+let ACTIVE_WP: typeof WAYPOINTS = WAYPOINTS;
+
 type Phase = "loading-exterior" | "title" | "entering" | "tour" | "error";
 
 export default function TourPage() {
@@ -149,13 +153,14 @@ export default function TourPage() {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     mount.appendChild(renderer.domElement);
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(6, 3, 9);
+    // Front of the diorama, down the path axis — matches the storefront render.
+    camera.position.set(-5.2, -5.2, 2.6);
     st.renderer = renderer;
     st.camera = camera;
+    st.look.set(0, 0.3, 1.3);
 
     const sceneTitle = new THREE.Scene();
-    sceneTitle.background = new THREE.Color(0xdfe9e4);
-    sceneTitle.fog = new THREE.Fog(0xdfe9e4, 28, 70);
+    sceneTitle.background = new THREE.Color(0xd8e4dc);
     sceneTitle.add(new THREE.HemisphereLight(0xcfe0f5, 0x8a9a7a, 1.0));
     sceneTitle.add(new THREE.AmbientLight(0xfff4e2, 0.35));
     const warm = new THREE.DirectionalLight(0xffdfb0, 2.4);
@@ -177,9 +182,20 @@ export default function TourPage() {
         p[i * 3 + 2] = (Math.random() - 0.5) * 16;
       }
       g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+      // Soft round sprite — square Points read as "cubes".
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 64;
+      const ctx = cv.getContext("2d")!;
+      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, "rgba(255,255,255,1)");
+      grad.addColorStop(0.35, "rgba(255,240,200,0.9)");
+      grad.addColorStop(1, "rgba(255,240,200,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(cv);
       const pts = new THREE.Points(
         g,
-        new THREE.PointsMaterial({ color: 0xffd97a, size: 0.06, transparent: true, opacity: 0.9 }),
+        new THREE.PointsMaterial({ map: tex, color: 0xffd97a, size: 0.12, transparent: true, opacity: 0.9, depthWrite: false }),
       );
       sceneTitle.add(pts);
       return pts;
@@ -211,9 +227,9 @@ export default function TourPage() {
       const t = clock.elapsedTime;
       const inTour = (window as unknown as { __sibolPhase?: string }).__sibolPhase === "tour";
       if (!inTour) {
-        camera.position.x += (6 + st.pointer.x * 1.2 - camera.position.x) * 0.03;
-        camera.position.y += (3 - st.pointer.y * 0.6 - camera.position.y) * 0.03;
-        camera.lookAt(0, 1.2, 0);
+        camera.position.x += (-5.2 + st.pointer.x * 1.0 - camera.position.x) * 0.03;
+        camera.position.y += (-5.2 - st.pointer.y * 0.5 - camera.position.y) * 0.03;
+        camera.lookAt(0, 0.3, 1.3);
         fireflies.position.y = Math.sin(t * 0.6) * 0.25;
         (fireflies.material as THREE.PointsMaterial).opacity = 0.65 + Math.sin(t * 2.1) * 0.25;
         warm.intensity = 1.2 + Math.sin(t * 3.7) * 0.08;
@@ -296,9 +312,36 @@ export default function TourPage() {
           loadOne(URLS.zhai, "Zhai…", 70, 25),
         ]);
         if (dead) return;
+        // Ground truth: authored waypoint empties inside the GLB beat the JSON snapshot.
+        {
+          const v = new THREE.Vector3();
+          const hits: string[] = [];
+          interior.traverse((o) => {
+            const m = o.name.match(/WP[_\-\s]?(Main|Counter|PC|Zhai|Wall)/i);
+            if (!m || o === interior) return;
+            const low = m[1].toLowerCase();
+            const id = low === "pc" ? "WP_PC" : ("WP_" + low.charAt(0).toUpperCase() + low.slice(1));
+            if (!(id in ACTIVE_WP)) return;
+            o.getWorldPosition(v);
+            ACTIVE_WP = {
+              ...ACTIVE_WP,
+              [id]: { ...ACTIVE_WP[id], position: [v.x, v.y, v.z] },
+            };
+            hits.push(`${o.name}->${id} [${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}]`);
+          });
+          console.log("[sibol] waypoint empties:", hits.length ? hits.join(" ") : "none — using JSON fallback");
+          console.log("[sibol] active waypoints:", JSON.stringify(ACTIVE_WP));
+        }
         sceneTour.add(interior, loreen, zhai);
         register(loreen, "loreen", null);
         register(zhai, "zhai", "ZhaiSit");
+        console.log("[sibol] loreen clips:", [...(st.mixers.get("loreen")?.actions.keys() ?? [])].join(" | "));
+        console.log("[sibol] zhai clips:", [...(st.mixers.get("zhai")?.actions.keys() ?? [])].join(" | "));
+        (window as unknown as { __sibol?: unknown }).__sibol = {
+          wp: ACTIVE_WP,
+          loreen: [...(st.mixers.get("loreen")?.actions.keys() ?? [])],
+          zhai: [...(st.mixers.get("zhai")?.actions.keys() ?? [])],
+        };
         setProgress(100);
         (window as unknown as { __sibolReady?: boolean }).__sibolReady = true;
       } catch (e) {
@@ -339,8 +382,8 @@ export default function TourPage() {
     }
     const st = live.current;
     if (st.camera) {
-      st.camera.position.set(...WAYPOINTS.WP_Main.position);
-      st.look.set(...WAYPOINTS.WP_Main.target);
+      st.camera.position.set(...ACTIVE_WP.WP_Main.position);
+      st.look.set(...ACTIVE_WP.WP_Main.target);
       st.camera.lookAt(st.look);
     }
     setPhase("tour");
@@ -353,7 +396,7 @@ export default function TourPage() {
 
   const goWp = async (id: string) => {
     setWp(id);
-    const w = WAYPOINTS[id];
+    const w = ACTIVE_WP[id];
     await tweenCam(w.position, w.target, 1100);
     if (id === "WP_Counter") playLine("loreen", "Loreen Nod", false);
     if (id === "WP_Zhai") playLine("zhai", "Critic Idle", true);
@@ -393,7 +436,7 @@ export default function TourPage() {
       {phase === "tour" && (
         <div className="absolute inset-x-0 bottom-0 z-10 space-y-2 p-4">
           <div className="flex justify-center gap-2 overflow-x-auto">
-            {Object.entries(WAYPOINTS).map(([id, w]) => (
+            {Object.entries(ACTIVE_WP).map(([id, w]) => (
               <button
                 key={id}
                 onClick={() => goWp(id)}
