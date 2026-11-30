@@ -647,11 +647,10 @@ export default function TourPage() {
           console.log("[sibol] active waypoints:", JSON.stringify(ACTIVE_WP));
         }
         sceneTour.add(interior, loreen, zhai);
-        // v2 characters ship at origin (v1 had baked spots): place the cast.
-        // Three-space: Loreen behind the counter facing customers (+z),
-        // Zhai at the corner chair by the wall board.
+        // v2 characters: Loreen needs a stage mark; Zhai's rig carries its
+        // own baked placement (corner chair), so only Loreen is moved.
+        // Three-space: Loreen behind the counter facing customers (+z).
         loreen.position.set(-1.2, 0, 1.5);
-        zhai.position.set(-1.9, 0, -4.1);
         interior.traverse((o) => {
           const m = o as THREE.Mesh;
           if (m.isMesh) {
