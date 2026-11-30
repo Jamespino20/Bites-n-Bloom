@@ -379,6 +379,7 @@ export default function TourPage() {
     };
     window.addEventListener("resize", onResize);
     (window as unknown as { __sibolLive?: unknown }).__sibolLive = st;
+    (window as unknown as { __sibolScene?: unknown }).__sibolScene = sceneTour;
 
     const clock = new THREE.Clock();
     const tick = () => {
