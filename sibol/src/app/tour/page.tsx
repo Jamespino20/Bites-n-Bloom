@@ -223,6 +223,7 @@ export default function TourPage() {
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
     window.addEventListener("resize", onResize);
+    (window as unknown as { __sibolLive?: unknown }).__sibolLive = st;
 
     const clock = new THREE.Clock();
     const tick = () => {
