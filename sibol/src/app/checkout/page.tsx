@@ -31,6 +31,11 @@ export default function CheckoutPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Checkout failed.");
       cart.clear();
+      try {
+        localStorage.setItem("sibol-claim", data.claimCode);
+      } catch {
+        /* private mode — track page still works via URL */
+      }
       router.push(`/track/${data.claimCode}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Checkout failed.");

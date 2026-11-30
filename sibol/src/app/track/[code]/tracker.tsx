@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
 import { peso } from "@/components/cart-provider";
 
 type Tracked = {
@@ -13,12 +14,14 @@ type Tracked = {
 
 const STEPS = ["PENDING", "CONFIRMED", "PREPARING", "READY", "CLAIMED"];
 
-export function Tracker() {
-  const { code } = useParams<{ code: string }>();
+export function Tracker({ code: codeProp }: { code?: string }) {
+  const params = useParams<{ code: string }>();
+  const code = codeProp ?? params?.code;
   const [order, setOrder] = useState<Tracked | null>(null);
   const [missing, setMissing] = useState(false);
 
   const load = useCallback(async () => {
+    if (!code) return;
     const res = await fetch(`/api/orders/${code}`);
     if (res.status === 404) {
       setMissing(true);
@@ -33,6 +36,7 @@ export function Tracker() {
     return () => clearInterval(t);
   }, [load]);
 
+  if (!code) return <p>Enter your claim code to track your order.</p>;
   if (missing) return <p>Order {code} not found. Check the code.</p>;
   if (!order) return <p>Loading {code}…</p>;
   const idx = STEPS.indexOf(order.status);
@@ -65,6 +69,14 @@ export function Tracker() {
         <p className="mt-3 rounded-xl bg-sibol-green text-white p-3 text-sm">
           Ready for pickup — show this screen at the counter.
         </p>
+      )}
+      {typeof window !== "undefined" && code && (
+        <div className="mt-3 rounded-xl bg-white border border-sibol-sand p-3 flex items-center gap-3">
+          <QRCodeSVG value={`${window.location.origin}/track/${order.claimCode}`} size={96} />
+          <p className="text-xs opacity-70">
+            Claim QR — staff scan to verify <b>{order.claimCode}</b> at handoff.
+          </p>
+        </div>
       )}
     </div>
   );

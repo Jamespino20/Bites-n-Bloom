@@ -7,6 +7,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { Tracker } from "@/app/track/[code]/tracker";
 
 const BASE =
   process.env.NEXT_PUBLIC_GLB_BASE ??
@@ -23,7 +24,7 @@ const URLS = {
 const WAYPOINTS: Record<string, { position: [number, number, number]; target: [number, number, number]; label: string }> = {
   WP_Main: { position: [0.0, -5.0, 1.6], target: [-0.3, 1.5, 1.0], label: "Entrance" },
   WP_Counter: { position: [0.9, -3.1, 1.6], target: [-0.85, -2.0, 0.9], label: "Counter" },
-  WP_PC: { position: [1.8, -1.8, 2.0], target: [0.1, -2.7, 1.1], label: "Order PC" },
+  WP_PC: { position: [0.5, -3.5, 1.5], target: [-0.2, -2.1, 1.15], label: "Order PC" },
   WP_Zhai: { position: [-0.55, 2.8, 1.55], target: [-2.0, 4.3, 0.8], label: "Zhai" },
   WP_Wall: { position: [0.3, 2.8, 1.6], target: [-0.3, 4.75, 1.45], label: "Freedom Wall" },
 };
@@ -68,6 +69,21 @@ export default function TourPage() {
   const [zhaiVerdict, setZhaiVerdict] = useState("");
   const [animationNotice, setAnimationNotice] = useState("");
   const [isMoving, setIsMoving] = useState(false);
+  // 2D screens stay mounted over the tour so the GLBs never reload.
+  const [screen, setScreen] = useState<null | "menu" | "wall">(null);
+  const [claimInput, setClaimInput] = useState("");
+  const [activeClaim, setActiveClaim] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("sibol-claim");
+      if (saved) {
+        setClaimInput(saved);
+        setActiveClaim(saved);
+      }
+    } catch {
+      /* private mode */
+    }
+  }, []);
   const live = useRef({
     renderer: null as THREE.WebGLRenderer | null,
     camera: null as THREE.PerspectiveCamera | null,
@@ -244,10 +260,16 @@ export default function TourPage() {
     const sceneTour = new THREE.Scene();
     sceneTour.background = new THREE.Color(0x141a17);
     sceneTour.environment = envTex;
-    sceneTour.environmentIntensity = 0.65;
-    sceneTour.add(new THREE.AmbientLight(0xfff2df, 0.9));
-    const key = new THREE.DirectionalLight(0xffe7c4, 1.1);
+    sceneTour.environmentIntensity = 0.45;
+    sceneTour.add(new THREE.AmbientLight(0xfff2df, 0.55));
+    const key = new THREE.DirectionalLight(0xffe7c4, 0.85);
     key.position.set(3, 5, 2);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.left = -8;
+    key.shadow.camera.right = 8;
+    key.shadow.camera.top = 8;
+    key.shadow.camera.bottom = -8;
     sceneTour.add(key);
 
     const onPointer = (e: PointerEvent) => {
@@ -328,6 +350,9 @@ export default function TourPage() {
           nod: number;
         } }).proc;
         if (!P) continue;
+        // Calm the cast: sway freezes while the camera travels so limbs can't
+        // windmill mid-tween, and amplitudes stay conversational.
+        const move = !st.tweening && !st.dragging ? 1 : 0.12;
         if (P.nod > 0) P.nod = Math.max(0, P.nod - dt * 1.1);
         const nodEnv = Math.sin(Math.min(1, 1 - P.nod) * Math.PI);
         const at = (k: string, fn: (b: THREE.Bone, bs: { p: THREE.Vector3; e: THREE.Euler }) => void) => {
@@ -336,17 +361,21 @@ export default function TourPage() {
           if (b && bs) fn(b, bs);
         };
         if (nm !== "zhai")
-          at("hips", (b, bs) => { b.position.y = bs.p.y + Math.sin(t * 1.8) * 0.008; });
+          at("hips", (b, bs) => { b.position.y = bs.p.y + Math.sin(t * 1.8) * 0.005 * move; });
         at("spine", (b, bs) => {
-          b.rotation.z = bs.e.z + Math.sin(t * 1.3) * 0.02;
-          b.rotation.x = bs.e.x + Math.sin(t * 0.9 + 1) * 0.015;
+          b.rotation.z = bs.e.z + Math.sin(t * 1.3) * 0.012 * move;
+          b.rotation.x = bs.e.x + Math.sin(t * 0.9 + 1) * 0.009 * move;
         });
         at("head", (b, bs) => {
-          b.rotation.y = bs.e.y + Math.sin(t * 0.6) * 0.09;
-          b.rotation.x = bs.e.x + nodEnv * 0.38;
+          b.rotation.y = bs.e.y + Math.sin(t * 0.6) * 0.05 * move;
+          b.rotation.x = bs.e.x + nodEnv * 0.25;
         });
-        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? -0.06 : 0) + Math.sin(t * 1.5) * 0.035; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.34 : 0); });
-        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? 0.06 : 0) - Math.sin(t * 1.5 + 0.6) * 0.035; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.34 : 0); });
+        at("hair", (b, bs) => {
+          b.rotation.x = bs.e.x + Math.sin(t * 1.1 + 0.5) * 0.03 * move;
+          b.rotation.z = bs.e.z + Math.sin(t * 0.8) * 0.02 * move;
+        });
+        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? -0.06 : 0) + Math.sin(t * 1.5) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.34 : 0); });
+        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z + (nm === "loreen" ? 0.06 : 0) - Math.sin(t * 1.5 + 0.6) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.34 : 0); });
       }
       renderer.render(inTour ? sceneTour : sceneTitle, camera);
       st.raf = requestAnimationFrame(tick);
@@ -444,6 +473,7 @@ export default function TourPage() {
         head: find("head"),
         upperarmL: find("upperarmL"),
         upperarmR: find("upperarmR"),
+        hair: find("hair_follow"),
       };
       const base: Record<string, { p: THREE.Vector3; e: THREE.Euler }> = {};
       for (const [k, b] of Object.entries(pb))
@@ -499,6 +529,13 @@ export default function TourPage() {
           console.log("[sibol] active waypoints:", JSON.stringify(ACTIVE_WP));
         }
         sceneTour.add(interior, loreen, zhai);
+        interior.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.isMesh) {
+            m.castShadow = true;
+            m.receiveShadow = true;
+          }
+        });
         register(loreen, "loreen", null);
         register(zhai, "zhai", "ZhaiSit");
         console.log("[sibol] loreen clips:", [...(st.mixers.get("loreen")?.actions.keys() ?? [])].join(" | "));
@@ -687,18 +724,46 @@ export default function TourPage() {
                       Continue
                     </button>
                   ) : (
-                    <Link href="/menu" className="rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green">
+                    <button onClick={() => setScreen("menu")} className="rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green">
                       Browse the menu
-                    </Link>
+                    </button>
                   )}
                 </div>
               )}
               {wp === "WP_PC" && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <p className="mr-auto text-sm">Ready to order? The full menu, prices, and cart are here.</p>
-                  <Link href="/menu" className="rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green">
-                    Open the menu
-                  </Link>
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="mr-auto text-sm">Ready to order? The full menu, prices, and cart are here — the tour stays loaded behind it.</p>
+                    <button onClick={() => setScreen("menu")} className="rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green">
+                      Open the menu
+                    </button>
+                  </div>
+                  <div className="border-t border-white/20 pt-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={claimInput}
+                        onChange={(e) => setClaimInput(e.target.value.toUpperCase().trim())}
+                        placeholder="Claim code (e.g. SB-XXXX)"
+                        className="min-w-0 flex-1 rounded-full bg-white/10 px-4 py-2 text-sm placeholder:text-white/50 border border-white/20"
+                      />
+                      <button
+                        onClick={() => {
+                          if (claimInput) {
+                            try { localStorage.setItem("sibol-claim", claimInput); } catch { /* private mode */ }
+                            setActiveClaim(claimInput);
+                          }
+                        }}
+                        className="rounded-full border border-white/40 px-4 py-2 text-sm"
+                      >
+                        Track order
+                      </button>
+                    </div>
+                    {activeClaim && (
+                      <div className="mt-2 max-h-56 overflow-auto rounded-xl bg-white p-3 text-black">
+                        <Tracker code={activeClaim} />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
               {wp === "WP_Zhai" && (
@@ -735,14 +800,25 @@ export default function TourPage() {
               {wp === "WP_Wall" && (
                 <div className="flex flex-wrap items-center gap-3">
                   <p className="mr-auto text-sm">Leave a note for the Sibol community. Posts are reviewed before they appear.</p>
-                  <Link href="/wall" className="rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green">
+                  <button onClick={() => setScreen("wall")} className="rounded-full bg-sibol-cream px-4 py-2 text-sm font-bold text-sibol-green">
                     Visit the Freedom Wall
-                  </Link>
+                  </button>
                 </div>
               )}
               {animationNotice && <p className="mt-2 text-xs text-amber-200" role="status">{animationNotice}</p>}
             </div>
           </div>
+        </div>
+      )}
+      {screen && (
+        <div className="absolute inset-0 z-40 flex flex-col bg-sibol-cream">
+          <div className="flex items-center gap-3 px-4 py-3 bg-sibol-green text-sibol-cream">
+            <p className="font-display text-xl">{screen === "menu" ? "Menu" : "Freedom Wall"}</p>
+            <button onClick={() => setScreen(null)} className="ml-auto rounded-full border border-sibol-cream px-4 py-1.5 text-sm">
+              ← Back to the cafe
+            </button>
+          </div>
+          <iframe src={screen === "menu" ? "/menu" : "/wall"} title={screen} className="flex-1 w-full border-0 bg-sibol-cream" />
         </div>
       )}
     </div>
