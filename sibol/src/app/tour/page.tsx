@@ -649,9 +649,9 @@ export default function TourPage() {
             const id = low === "pc" ? "WP_PC" : ("WP_" + low.charAt(0).toUpperCase() + low.slice(1));
             if (!(id in ACTIVE_WP)) return;
             o.getWorldPosition(v);
-            // WP_PC and WP_Wall use hand-placed JSON framings (counter monitor,
-            // live cork board); the authored empties face the photo wall.
-            if (id === "WP_PC" || id === "WP_Wall") return;
+            // WP_PC, WP_Wall and WP_Counter use hand-placed JSON framings; the
+            // authored empties sit too close for the chibi cast.
+            if (id === "WP_PC" || id === "WP_Wall" || id === "WP_Counter") return;
             ACTIVE_WP = {
               ...ACTIVE_WP,
               [id]: { ...ACTIVE_WP[id], position: [v.x, v.y, v.z] },
