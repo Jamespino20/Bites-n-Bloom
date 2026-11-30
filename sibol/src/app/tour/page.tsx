@@ -119,6 +119,9 @@ export default function TourPage() {
   const playLine = (char: string, clip: string, loop: boolean) => {
     const c = live.current.mixers.get(char);
     if (!c) return;
+    // Procedural nod/shake envelope (Meshy clips are single-frame).
+    const proc = (c as unknown as { proc?: { nod: number } }).proc;
+    if (proc) proc.nod = 1;
     let next = c.actions.get(clip);
     if (!next) {
       next = [...c.actions.values()][0];
@@ -248,6 +251,35 @@ export default function TourPage() {
         );
       }
       for (const { mixer } of st.mixers.values()) mixer.update(dt || 0.016);
+      // Procedural idle: sway spines, bob heads, breathe arms. Runs after the
+      // mixer so single-frame Meshy clips can't freeze the cast.
+      for (const [nm, c] of st.mixers) {
+        const P = (c as unknown as { proc?: {
+          bones: Record<string, THREE.Bone | null>;
+          base: Record<string, { p: THREE.Vector3; e: THREE.Euler }>;
+          nod: number;
+        } }).proc;
+        if (!P) continue;
+        if (P.nod > 0) P.nod = Math.max(0, P.nod - dt * 1.1);
+        const nodEnv = Math.sin(Math.min(1, 1 - P.nod) * Math.PI);
+        const at = (k: string, fn: (b: THREE.Bone, bs: { p: THREE.Vector3; e: THREE.Euler }) => void) => {
+          const b = P.bones[k];
+          const bs = P.base[k];
+          if (b && bs) fn(b, bs);
+        };
+        if (nm !== "zhai")
+          at("hips", (b, bs) => { b.position.y = bs.p.y + Math.sin(t * 1.8) * 0.008; });
+        at("spine", (b, bs) => {
+          b.rotation.z = bs.e.z + Math.sin(t * 1.3) * 0.02;
+          b.rotation.x = bs.e.x + Math.sin(t * 0.9 + 1) * 0.015;
+        });
+        at("head", (b, bs) => {
+          b.rotation.y = bs.e.y + Math.sin(t * 0.6) * 0.09;
+          b.rotation.x = bs.e.x + nodEnv * 0.38;
+        });
+        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + Math.sin(t * 1.5) * 0.035; });
+        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z - Math.sin(t * 1.5 + 0.6) * 0.035; });
+      }
       renderer.render(inTour ? sceneTour : sceneTitle, camera);
       st.raf = requestAnimationFrame(tick);
     };
@@ -323,6 +355,21 @@ export default function TourPage() {
         }
       }
       st.mixers.set(name, { mixer, actions, current: null });
+      // Procedural life layer: Meshy gesture clips are single-frame, so idle
+      // sway + nods are synthesized on the bones every frame (see tick).
+      const entry = st.mixers.get(name)!;
+      const find = (n: string) => root.getObjectByName(n) as THREE.Bone | null;
+      const pb: Record<string, THREE.Bone | null> = {
+        hips: find("hips"),
+        spine: find("spine"),
+        head: find("head"),
+        upperarmL: find("upperarmL"),
+        upperarmR: find("upperarmR"),
+      };
+      const base: Record<string, { p: THREE.Vector3; e: THREE.Euler }> = {};
+      for (const [k, b] of Object.entries(pb))
+        if (b) base[k] = { p: b.position.clone(), e: b.rotation.clone() };
+      (entry as unknown as { proc?: unknown }).proc = { bones: pb, base, nod: 0 };
       if (seatedBase && actions.get(seatedBase)) {
         const base = actions.get(seatedBase)!;
         base.setLoop(THREE.LoopRepeat, Infinity);
