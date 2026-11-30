@@ -698,7 +698,7 @@ export default function TourPage() {
         // Three-space: Loreen behind the counter facing customers (+z).
         loreen.position.set(-1.2, -0.05, 1.35);
         // Face her right ~90° (profile-ish 3/4 to the Counter camera).
-        loreen.rotation.y = -Math.PI / 2;
+        loreen.rotation.y = Math.PI / 2;
         interior.traverse((o) => {
           const m = o as THREE.Mesh;
           if (m.isMesh) {
