@@ -1,0 +1,2 @@
+# Never deploy local asset drops (GLBs + Blender sources live in Blob/CDN).
+GLBs/
