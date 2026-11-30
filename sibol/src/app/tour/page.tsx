@@ -588,13 +588,14 @@ export default function TourPage() {
         // Near-field pines: the export's scatter never realized, so instance
         // the file's own tree geometry onto baked ground spots. Zero downloads.
         {
-          let donor: THREE.Mesh | null = null;
+          let donor: THREE.Mesh[] = [];
           ext.traverse((o) => {
             const m = o as THREE.Mesh;
-            if (!donor && m.isMesh && /^TREE/i.test(o.name)) donor = m;
+            if (!donor.length && m.isMesh && /^TREE/i.test(o.name)) donor.push(m);
           });
-          if (donor) {
-            const pines = new THREE.InstancedMesh(donor.geometry, donor.material, TREES.length);
+          const pine = donor[0];
+          if (pine) {
+            const pines = new THREE.InstancedMesh(pine.geometry, pine.material, TREES.length);
             const m4 = new THREE.Matrix4();
             const q = new THREE.Quaternion();
             const up = new THREE.Vector3(0, 1, 0);
