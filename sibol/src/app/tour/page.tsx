@@ -256,11 +256,14 @@ export default function TourPage() {
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
     next.clampWhenFinished = !loop;
     if (c.current && c.current !== next) {
+      // NOTE: crossFadeTo() schedules but never starts the incoming action
+      // in this three version — fade out/in + play() explicitly instead.
       try {
-        c.current.crossFadeTo(next, 0.3, false);
+        c.current.fadeOut(0.25);
       } catch {
-        next.play();
+        /* already stopped */
       }
+      next.reset().fadeIn(0.25).play();
     } else next.play();
     c.current = next;
     if (c.base) {
@@ -446,8 +449,8 @@ export default function TourPage() {
           b.rotation.x = bs.e.x + Math.sin(t * 1.1 + 0.5) * 0.03 * move;
           b.rotation.z = bs.e.z + Math.sin(t * 0.8) * 0.02 * move;
         });
-        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + Math.sin(t * 1.5) * 0.02 * move; });
-        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z - Math.sin(t * 1.5 + 0.6) * 0.02 * move; });
+        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + Math.sin(t * 1.5) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.34 : 0); });
+        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z - Math.sin(t * 1.5 + 0.6) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.34 : 0); });
       }
       renderer.render(inTour ? sceneTour : sceneTitle, camera);
       st.raf = requestAnimationFrame(tick);
@@ -618,7 +621,8 @@ export default function TourPage() {
                 pines.setMatrixAt(i, dummy.matrix);
               });
               pines.instanceMatrix.needsUpdate = true;
-              pines.castShadow = true;
+              // No pine shadows: 480 extra shadow draws lagged the title.
+              pines.castShadow = false;
               sceneTitle.add(pines);
             }
             console.log("[sibol] planted", GROVE.length, "pines x", donors.length, "parts");
