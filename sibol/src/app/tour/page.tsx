@@ -5,6 +5,7 @@ import Link from "next/link";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const BASE =
@@ -12,8 +13,8 @@ const BASE =
   "https://rr9ezkhgdgj0zz1t.public.blob.vercel-storage.com";
 
 const URLS = {
-  exterior: `${BASE}/cafe-sibol.glb`,
-  interior: `${BASE}/cafe-interior.glb`,
+  exterior: `${BASE}/cafe-sibol-ktx.glb`,
+  interior: `${BASE}/cafe-interior-ktx.glb`,
   loreen: `${BASE}/loreen-web.glb`,
   zhai: `${BASE}/zhai-web.glb`,
 };
@@ -78,6 +79,15 @@ export default function TourPage() {
     dragging: false,
     lastPointer: { x: 0, y: 0 },
   });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = previousOverflow;
+    };
+  }, []);
 
   const fadeTo = (target: number, ms = 800) =>
     new Promise<void>((res) => {
@@ -342,8 +352,14 @@ export default function TourPage() {
 
     const draco = new DRACOLoader();
     draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+    // KTX2/Basis textures: transcoder ships with the app (public/basis),
+    // version-pinned to the installed three. No CDN dependency.
+    const ktx2 = new KTX2Loader();
+    ktx2.setTranscoderPath("/basis/");
+    ktx2.detectSupport(renderer);
     const loader = new GLTFLoader();
     loader.setDRACOLoader(draco);
+    loader.setKTX2Loader(ktx2);
     const loadOne = (url: string, label: string, base: number, span: number) =>
       new Promise<THREE.Group>((resolve, reject) => {
         setLoadLabel(label);
@@ -603,7 +619,7 @@ export default function TourPage() {
       )}
       {phase === "tour" && (
         <div className="absolute inset-x-0 bottom-0 z-10 space-y-2 p-4">
-          <div className="flex justify-center gap-2 overflow-x-auto">
+          <div className="flex justify-start gap-2 overflow-x-auto px-1 sm:justify-center">
             {Object.entries(ACTIVE_WP).map(([id, w]) => (
               <button
                 key={id}
