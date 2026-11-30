@@ -399,9 +399,6 @@ export default function TourPage() {
         );
       }
       for (const { mixer } of st.mixers.values()) mixer.update(dt || 0.016);
-      // Screen-plane arm droop: rotate about the camera-forward axis so the
-      // result never depends on the rigger's bone roll. Opposite signs per arm.
-      const fwd = new THREE.Vector3().subVectors(st.look, st.camera!.position).normalize();
       // Procedural idle: sway spines, bob heads, breathe arms. Runs after the
       // mixer so single-frame Meshy clips can't freeze the cast.
       for (const [nm, c] of st.mixers) {
@@ -412,6 +409,7 @@ export default function TourPage() {
           blink: number;
           nextBlink: number;
           morph: THREE.SkinnedMesh | null;
+          droop: Record<string, THREE.Quaternion>;
         } }).proc;
         if (!P) continue;
         // Calm the cast: sway freezes while the camera travels so limbs can't
@@ -452,8 +450,8 @@ export default function TourPage() {
           b.rotation.x = bs.e.x + Math.sin(t * 1.1 + 0.5) * 0.03 * move;
           b.rotation.z = bs.e.z + Math.sin(t * 0.8) * 0.02 * move;
         });
-        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + Math.sin(t * 1.5) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? 0.85 : 0); });
-        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z - Math.sin(t * 1.5 + 0.6) * 0.02 * move; b.rotateOnWorldAxis(fwd, nm === "loreen" ? -0.85 : 0); });
+        at("upperarmL", (b, bs) => { b.rotation.z = bs.e.z + Math.sin(t * 1.5) * 0.02 * move; if (P.droop.upperarmL) b.quaternion.premultiply(P.droop.upperarmL); });
+        at("upperarmR", (b, bs) => { b.rotation.z = bs.e.z - Math.sin(t * 1.5 + 0.6) * 0.02 * move; if (P.droop.upperarmR) b.quaternion.premultiply(P.droop.upperarmR); });
       }
       renderer.render(inTour ? sceneTour : sceneTitle, camera);
       st.raf = requestAnimationFrame(tick);
@@ -556,21 +554,51 @@ export default function TourPage() {
       const base: Record<string, { p: THREE.Vector3; e: THREE.Euler }> = {};
       for (const [k, b] of Object.entries(pb))
         if (b) base[k] = { p: b.position.clone(), e: b.rotation.clone() };
-      (entry as unknown as { proc?: unknown }).proc = {
-        bones: pb,
-        base,
-        nod: 0,
-        blink: 0,
-        nextBlink: 2 + Math.random() * 3,
-        morph: (() => {
-          let found: THREE.SkinnedMesh | null = null;
-          root.traverse((o) => {
-            const m = o as THREE.SkinnedMesh;
-            if (!found && m.isSkinnedMesh && m.morphTargetDictionary) found = m;
-          });
-          return found;
-        })(),
-      };
+      (entry as unknown as { proc?: unknown }).proc = (() => {
+        const proc: {
+          bones: Record<string, THREE.Bone | null>;
+          base: Record<string, { p: THREE.Vector3; e: THREE.Euler }>;
+          nod: number;
+          blink: number;
+          nextBlink: number;
+          morph: THREE.SkinnedMesh | null;
+          droop: Record<string, THREE.Quaternion>;
+        } = {
+          bones: pb,
+          base,
+          nod: 0,
+          blink: 0,
+          nextBlink: 2 + Math.random() * 3,
+          morph: (() => {
+            let found: THREE.SkinnedMesh | null = null;
+            root.traverse((o) => {
+              const m = o as THREE.SkinnedMesh;
+              if (!found && m.isSkinnedMesh && m.morphTargetDictionary) found = m;
+            });
+            return found;
+          })(),
+          droop: {},
+        };
+        // Self-calibrating droop: rotate each upper arm from its bind
+        // direction to a relaxed down-out direction, in world space.
+        // Recomputed never — applied every frame after the mixer.
+        if (name === "loreen") {
+          const Y = new THREE.Vector3(0, 1, 0);
+          const want: Record<string, THREE.Vector3> = {
+            upperarmL: new THREE.Vector3(-0.42, -0.9, 0.12).normalize(),
+            upperarmR: new THREE.Vector3(0.42, -0.9, 0.12).normalize(),
+          };
+          for (const k of Object.keys(want)) {
+            const b = pb[k];
+            if (!b) continue;
+            const wq = new THREE.Quaternion();
+            b.getWorldQuaternion(wq);
+            const d0 = Y.clone().applyQuaternion(wq).normalize();
+            proc.droop[k] = new THREE.Quaternion().setFromUnitVectors(d0, want[k]);
+          }
+        }
+        return proc;
+      })();
       if (seatedBase && actions.get(seatedBase)) {
         const base = actions.get(seatedBase)!;
         base.setLoop(THREE.LoopRepeat, Infinity);
