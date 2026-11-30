@@ -1,9 +1,6 @@
-import { db } from "@/prisma/db";
-import { peso } from "@/components/cart-provider";
+import { Specials } from "@/components/specials";
 
-export default async function Home() {
-  const specials = await db.orm.public.Product.where({ isSpecial: true }).all();
-  const visible = specials.filter((p) => p.available).slice(0, 4);
+export default function Home() {
   return (
     <div className="space-y-8">
       <section className="rounded-2xl bg-sibol-green text-sibol-cream p-8 md:p-12">
@@ -32,21 +29,7 @@ export default async function Home() {
           </a>
         </div>
       </section>
-      <section>
-        <h2 className="font-display text-2xl mb-3">House specials</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {visible.map((p) => (
-            <a
-              key={p.id}
-              href="/menu"
-              className="rounded-xl bg-white p-4 shadow-sm border border-sibol-sand flex justify-between items-center"
-            >
-              <span className="font-bold">{p.name}</span>
-              <span className="text-sibol-green font-bold">{peso(p.basePrice)}</span>
-            </a>
-          ))}
-        </div>
-      </section>
+      <Specials />
     </div>
   );
 }

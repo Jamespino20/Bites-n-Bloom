@@ -1,0 +1,24 @@
+{
+  "source": "MENU SIBOL.pdf",
+  "strategy": "Demo ships 12 heroes (3D) + full list (2D). Every real SKU maps to a hero by vessel + palette swap. No new modeling to add SKUs later — just JSON.",
+  "vessels": ["hotCup", "tallPlasticCup", "matchaBowl", "sizzlingPlate", "roundBlackPlate", "wireBasket", "pastaPlate", "cookiePuck"],
+  "demoHeroes": [
+    { "id": "cafe-latte", "covers": ["Americano", "Cafe Latte", "Spanish Latte", "Salted Caramel", "Cafe Mocha", "Roasted Almond", "Seasalt Cream", "Caramel Macchiato", "French Vanilla", "Caramel Latte", "White Mocha"], "vessel": "hotCup/tallPlasticCup", "variant": "liquidColor + foamDisc + artDecal", "priceHot": 100, "priceIced": 110 },
+    { "id": "ube-matcha", "covers": ["Matcha Latte", "Seasalt Matcha", "Biscoff Matcha", "Strawberry Matcha", "Ube Matcha", "Mont Blanc"], "vessel": "matchaBowl/tallPlasticCup", "variant": "liquidColor green/purple/pink/brown + creamTop", "price": 140 },
+    { "id": "ube-latte-milk", "covers": ["Pinkberry", "Blueberry Milk", "Nutella Oreo Milk", "Biscoff Latte", "Ube Latte"], "vessel": "tallPlasticCup", "variant": "liquidColor + drizzle + cookieTop", "price16": 140, "price22": 160 },
+    { "id": "blue-lemonade", "covers": ["Blueberry Soda", "Lychee Soda", "Sweet Grapes Soda", "Red Iced Tea", "Butterfly Pea Tea", "Pink/Blue Lemonade"], "vessel": "tallPlasticCup", "variant": "gradientLiquid blue/pink/purple + ice + lemonSlice", "price": 99 },
+    { "id": "birthday-drink", "covers": ["Matcha Birthday Drink", "Ube Birthday Drink"], "vessel": "tallPlasticCup", "variant": "base + frostingDisc + sprinkles + candle", "price": 150 },
+    { "id": "beef-tapa-rice", "covers": ["ALL 16 Rice Meals: Beef Tapa, Honey Pork, Lechon Sisig, Crispy Chicken Sisig, Pastil, Hungarian, Katsu, Porkchop, Bacon Tapa, Teriyaki, Bulgogi, Pepper Steak, Siomai, Shanghai, Grilled Chicken, Shawarma"], "vessel": "sizzlingPlate", "variant": "riceDome + friedEgg + proteinSwap + tomatoCucumber", "price": 159 },
+    { "id": "hungarian-sandwich", "covers": ["Hungarian Sandwich w/ Fries"], "vessel": "roundBlackPlate", "variant": "bun + sausage + friesPile + drizzle", "price": 120 },
+    { "id": "pepper-nachos", "covers": ["Pepper Con Carne Nachos", "Cheesy Chicken Nachos"], "vessel": "roundBlackPlate", "variant": "chipScatter + meatCrumble + cheeseDrizzle", "price": 149 },
+    { "id": "calamares", "covers": ["Calamares w/ Dip"], "vessel": "roundBlackPlate", "variant": "ringScatter + dipCup", "price": 120 },
+    { "id": "buffalo-wings", "covers": ["Buffalo / Cheesy / Honeysoy / Garlic Parmesan + Fries, or Garlic Rice swap"], "vessel": "fryTray", "variant": "wingCluster + friesPile/riceDome + sauceGlaze", "price": 149 },
+    { "id": "carbonara", "covers": ["Creamy Hungarian Carbonara", "Cafe Spaghetti"], "vessel": "pastaPlate", "variant": "noodleNest + sauceTint + sausageBits + garlicBread", "price": 169 },
+    { "id": "choco-cookie", "covers": ["ALL Desserts: muffins, all cookies, banana bread (daily)"], "vessel": "cookiePuck", "variant": "baseTint + chipDots", "price": 60 }
+  ],
+  "combos": ["Combo1 Poppers", "Combo2 Nuggets", "Combo3 Hungarian"],
+  "combosNote": "Combos = wireBasket + friesPile + nuggetCluster/poppers + dipCup. ONE basket recipe, 3 protein swaps. Build only if time after heroes.",
+  "addons": ["Espresso Shot 40", "Sub Oat 50", "Cream on Top 45", "Coffee Jelly 20"],
+  "cutForTomorrow": ["Bouquets (not in PDF — ship 3 presets only or cut)", "Full 90-SKU 3D — ship 2D cards with photo thumbnails", "Free-place bouquet editor — golden-angle auto arrange only"],
+  "rnShared": "This file is the contract. Web (Three.js) and React Native (expo + react-three-fiber) both read menu.demo.json + foodkit.glb. Recipes = { vessel, modules[], transforms[], palette }. No DOM in recipe logic."
+}
