@@ -36,8 +36,8 @@ const WAYPOINTS: Record<
     label: "Entrance",
   },
   WP_Counter: {
-    position: [-1.2, -4.6, 1.6],
-    target: [-1.2, -1.0, 1.2],
+    position: [-1.2, -4.2, 1.35],
+    target: [-1.2, -0.8, 1.05],
     label: "Counter",
   },
   WP_PC: {
@@ -830,7 +830,9 @@ export default function TourPage() {
         // v2 characters: Loreen needs a stage mark; Zhai's rig carries its
         // own baked placement (corner chair), so only Loreen is moved.
         // Three-space: Loreen behind the counter facing customers (+z).
-        loreen.position.set(-1.2, -0.05, 1.35);
+        // Pushed forward so the counter occludes her waist like a
+        // barista leaning behind the bar (reference: hands-on-counter shot).
+        loreen.position.set(-1.2, -0.05, 1.75);
         // This waypoint is centered on her customer-facing axis.
         loreen.rotation.y = 0;
         live.current.loreen = loreen;
