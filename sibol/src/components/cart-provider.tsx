@@ -44,6 +44,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } catch {
       /* fresh cart */
     }
+    // The tour embeds 2D pages in an iframe with its own CartProvider —
+    // sync when that frame (or another tab) writes the cart.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== LS_KEY || !e.newValue) return;
+      try {
+        setLines(JSON.parse(e.newValue) as CartLine[]);
+      } catch {
+        /* keep current cart */
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
   useEffect(() => {
     try {

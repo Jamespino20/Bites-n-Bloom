@@ -64,11 +64,26 @@ export function Tracker({ code: codeProp }: { code?: string }) {
     );
   const idx = STEPS.indexOf(order.status);
   const cancelled = order.status === "CANCELLED";
+  const claimed = order.status === "CLAIMED";
+  const GUEST: Record<string, string> = {
+    PENDING: "Order received",
+    CONFIRMED: "We're on it",
+    PREPARING: "Freshly brewing",
+    READY: "Ready for you",
+    CLAIMED: "Claimed — enjoy!",
+  };
+  const headline = cancelled
+    ? "Cancelled — ask the counter if this looks wrong"
+    : `${GUEST[order.status] ?? "Order update"} · ${order.claimCode}`;
   return (
     <div>
       <h1 className="tnum font-display text-3xl mb-1">{order.claimCode}</h1>
-      <p className={`mb-4 font-bold ${cancelled ? "text-red-700" : "text-sibol-green"}`}>
-        {cancelled ? "Cancelled — ask the counter if this looks wrong" : STEPS.slice(0, idx + 1).join(" → ")}
+      <p
+        role="status"
+        aria-live="polite"
+        className={`mb-4 font-bold ${cancelled ? "text-red-700" : "text-sibol-green"}`}
+      >
+        {headline}
       </p>
       <div className="flex gap-1 mb-1" aria-hidden>
         {STEPS.map((s, i) => (
@@ -78,8 +93,8 @@ export function Tracker({ code: codeProp }: { code?: string }) {
           />
         ))}
       </div>
-      <div className="mb-6 flex justify-between text-[11px] font-bold uppercase tracking-wide opacity-60" aria-hidden>
-        <span>Pending</span>
+      <div className="mb-6 flex justify-between text-[11px] font-bold uppercase tracking-wide opacity-80" aria-hidden>
+        <span>Received</span>
         <span>Ready</span>
         <span>Claimed</span>
       </div>
@@ -99,11 +114,20 @@ export function Tracker({ code: codeProp }: { code?: string }) {
           Ready for pickup — show this screen at the counter.
         </p>
       )}
-      {typeof window !== "undefined" && code && (
+      {claimed && (
+        <p className="mt-3 rounded-xl bg-sibol-sand p-3 text-sm">
+          Already claimed at the counter.
+        </p>
+      )}
+      {typeof window !== "undefined" && code && !claimed && !cancelled && (
         <div className="mt-3 rounded-xl bg-white border border-sibol-sand p-3 flex items-center gap-3">
-          <QRCodeSVG value={`${window.location.origin}/track/${order.claimCode}`} size={96} />
-          <p className="text-xs opacity-70">
-            Claim QR — staff scan to verify <b>{order.claimCode}</b> at handoff.
+          <QRCodeSVG
+            value={`${window.location.origin}/track/${order.claimCode}`}
+            size={96}
+            aria-hidden="true"
+          />
+          <p className="text-xs opacity-80">
+            Show this QR at the counter to claim <b>{order.claimCode}</b>.
           </p>
         </div>
       )}

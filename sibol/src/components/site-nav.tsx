@@ -33,7 +33,7 @@ export function SiteNav() {
     return () => window.removeEventListener("focus", check);
   }, []);
   const staff = roleStaff || cookieStaff;
-  const links = staff ? [{ href: "/admin", label: "Dashboard" }] : LINKS;
+  const links = staff ? [...LINKS, { href: "/admin", label: "Dashboard" }] : LINKS;
   return (
     <>
       <nav className="ml-auto hidden md:flex gap-4 text-sm items-center" aria-label="Primary">

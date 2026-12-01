@@ -38,7 +38,11 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-sibol-leaf);
   outline-offset: 2px;
-  border-radius: 4px;
+}
+
+/* Leaf focus is invisible on green surfaces — cream carries 8.7:1 there. */
+.bg-sibol-green :focus-visible {
+  outline-color: var(--color-sibol-cream);
 }
 
 button, a {
@@ -61,8 +65,16 @@ button, a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise {
-    animation: none;
+  .anim-rise,
+  .animate-pulse {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
@@ -122,5 +134,44 @@ button, a {
   margin-top: 0.5rem;
   font-size: 0.75rem;
   font-style: italic;
-  opacity: 0.75;
+}
+
+#main:has(.admin-console) {
+  max-width: none;
+  padding: 0;
+}
+
+.admin-console {
+  background:
+    radial-gradient(ellipse at 92% 6%, rgba(217, 135, 156, 0.1), transparent 26rem),
+    linear-gradient(135deg, #faf7f0, #f3eddf);
+}
+
+.admin-sidebar {
+  background: linear-gradient(160deg, #20382f, #2d4a3e 72%, #354e40);
+  box-shadow: inset -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.admin-topbar {
+  background: rgba(247, 242, 233, 0.94);
+  backdrop-filter: blur(14px);
+}
+
+.admin-panel {
+  border: 1px solid rgba(208, 192, 162, 0.72);
+  background: rgba(255, 253, 248, 0.94);
+  box-shadow: 0 8px 24px rgba(48, 57, 43, 0.055);
+}
+
+.admin-welcome {
+  background:
+    radial-gradient(circle at 82% 28%, rgba(228, 197, 110, 0.18), transparent 12rem),
+    linear-gradient(118deg, #20382f, #345542 72%, #516c4e);
+  box-shadow: 0 14px 32px rgba(32, 56, 47, 0.16);
+}
+
+@media (max-width: 767px) {
+  .admin-sidebar {
+    box-shadow: 0 8px 20px rgba(32, 56, 47, 0.14);
+  }
 }

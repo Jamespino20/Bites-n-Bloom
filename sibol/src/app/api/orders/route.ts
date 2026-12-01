@@ -61,7 +61,7 @@ export async function POST(req: Request) {
   for (const item of body.items) {
     const product = await db.orm.public.Product.first({ id: item.productId });
     if (!product || !product.available) {
-      return NextResponse.json({ error: "An item is unavailable." }, { status: 409 });
+      return NextResponse.json({ error: `Unavailable: ${product?.name ?? "an item"} is off the menu right now.` }, { status: 409 });
     }
     let variantAdjustment = 0;
     if (item.variantId) {
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     for (const addonId of item.addonIds ?? []) {
       const addon = await db.orm.public.Addon.first({ id: addonId });
       if (!addon || !addon.available) {
-        return NextResponse.json({ error: "An add-on is unavailable." }, { status: 409 });
+        return NextResponse.json({ error: `Unavailable: the ${addon?.name ?? "add-on"} add-on is off the menu right now.` }, { status: 409 });
       }
       addons.push({ addonId: addon.id, name: addon.name, price: addon.price });
     }

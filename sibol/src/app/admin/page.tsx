@@ -17,13 +17,13 @@ type Order = {
 type Note = { id: string; body: string; color: string | null; pseudonym: string | null };
 
 const TABS = [
-  { id: "Dashboard", hint: "Overview & activity", roles: ["ADMIN", "STAFF", "FLORIST"] },
-  { id: "Queue", hint: "Live order queue", roles: ["ADMIN", "STAFF", "FLORIST"] },
-  { id: "Claim", hint: "Verify pickup codes", roles: ["ADMIN", "STAFF"] },
-  { id: "Menu", hint: "Availability toggles", roles: ["ADMIN", "FLORIST"] },
-  { id: "Wall", hint: "Moderate notes", roles: ["ADMIN", "STAFF", "FLORIST"] },
-  { id: "Team", hint: "Members & roles", roles: ["ADMIN"] },
-  { id: "Reports", hint: "Sales snapshot", roles: ["ADMIN"] },
+  { id: "Dashboard", icon: "✦", hint: "Overview & activity", roles: ["ADMIN", "STAFF", "FLORIST"] },
+  { id: "Queue", icon: "▤", hint: "Live order queue", roles: ["ADMIN", "STAFF", "FLORIST"] },
+  { id: "Claim", icon: "✓", hint: "Verify pickup codes", roles: ["ADMIN", "STAFF"] },
+  { id: "Menu", icon: "❋", hint: "Availability toggles", roles: ["ADMIN", "FLORIST"] },
+  { id: "Wall", icon: "♡", hint: "Moderate notes", roles: ["ADMIN", "STAFF", "FLORIST"] },
+  { id: "Team", icon: "♧", hint: "Members & roles", roles: ["ADMIN"] },
+  { id: "Reports", icon: "▥", hint: "Sales snapshot", roles: ["ADMIN"] },
 ] as const;
 
 function ago(iso: string | unknown) {
@@ -38,6 +38,7 @@ function ago(iso: string | unknown) {
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [cookieOnly, setCookieOnly] = useState(false);
   const [code, setCode] = useState("");
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("Dashboard");
   const [loginError, setLoginError] = useState("");
@@ -46,7 +47,11 @@ export default function AdminPage() {
   const name = session?.user?.name ?? session?.user?.email ?? "Staff";
 
   useEffect(() => {
-    fetch("/api/admin/login").then(async (r) => setAuthed((await r.json()).staff));
+    fetch("/api/admin/login").then(async (r) => {
+      const d = await r.json();
+      setAuthed(d.staff === true);
+      setCookieOnly(d.staff === true && !d.role);
+    });
   }, []);
   const login = async () => {
     setLoginError("");
@@ -56,6 +61,9 @@ export default function AdminPage() {
       body: JSON.stringify({ code }),
     });
     setAuthed(res.ok);
+    // A fresh passcode login has no Google role — scope it immediately
+    // instead of waiting for a reload to re-check.
+    if (res.ok && !role) setCookieOnly(true);
     if (!res.ok) setLoginError("Wrong code — ask an admin for the staff passcode.");
   };
   if (authed === null) return <p>Checking…</p>;
@@ -68,7 +76,7 @@ export default function AdminPage() {
           <div className="mb-6 text-center">
             <span className="font-display text-2xl font-bold text-sibol-green">Sibol</span>
             <h1 className="mt-2 text-xl font-bold">Staff Sign In</h1>
-            <p className="mt-1 text-sm opacity-60">Sign in to run the cafe floor</p>
+            <p className="mt-1 text-sm opacity-80">Sign in to run the cafe floor</p>
           </div>
           <button
             onClick={() => signIn("google", { callbackUrl: "/admin" })}
@@ -76,7 +84,7 @@ export default function AdminPage() {
           >
             Sign in with Google
           </button>
-          <div className="my-4 flex items-center gap-3 text-xs opacity-50">
+          <div className="my-4 flex items-center gap-3 text-xs opacity-80">
             <div className="h-px flex-1 bg-black/15" />
             <span>or staff passcode</span>
             <div className="h-px flex-1 bg-black/15" />
@@ -86,7 +94,9 @@ export default function AdminPage() {
               Signed in as {session.user.email} — ask an admin for a staff role to open this console.
             </p>
           )}
+          <label htmlFor="staff-code" className="sr-only">Staff code</label>
           <input
+            id="staff-code"
             type="password"
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -95,14 +105,14 @@ export default function AdminPage() {
             className="w-full rounded-xl border border-sibol-sand bg-white p-3 mb-3 text-sm outline-none focus:border-sibol-green"
           />
           {loginError && (
-            <div className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600 mb-3">
+            <div role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 mb-3">
               {loginError}
             </div>
           )}
           <button onClick={login} className="w-full rounded-xl border border-sibol-green text-sibol-green font-bold py-2.5 text-sm hover:bg-sibol-green hover:text-white">
             Open dashboard
           </button>
-          <Link href="/home" className="mt-6 block text-center text-sm opacity-60 hover:opacity-100 hover:underline">
+          <Link href="/home" className="mt-6 block text-center text-sm opacity-80 hover:opacity-100 hover:underline">
             ← Back to site
           </Link>
         </div>
@@ -114,55 +124,82 @@ export default function AdminPage() {
     await fetch("/api/admin/login", { method: "DELETE" }).catch(() => {});
     signOut({ callbackUrl: "/" });
   };
-  // Role consoles: cookie passcode = full trust (all tabs); Google roles
-  // see only their modules, SLU-style.
+  // Role consoles: passcode-only staff get the STAFF console (never ADMIN);
+  // Google roles keep their own modules, SLU-style.
+  const effectiveRole = role ?? (cookieOnly ? "STAFF" : undefined);
   const visible = TABS.filter(
-    (t) => !role || (t.roles as readonly string[]).includes(role),
+    (t) => !effectiveRole || (t.roles as readonly string[]).includes(effectiveRole),
   );
+  const activeTab = TABS.find((t) => t.id === tab);
   return (
-    <div className="md:flex md:items-start md:min-h-[70vh]">
-      <aside className="md:w-60 md:shrink-0 bg-sibol-green text-sibol-cream p-3 md:p-5 md:flex md:flex-col mb-4 md:mb-0 rounded-2xl md:rounded-none md:rounded-r-2xl md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:overflow-y-auto md:-ml-4">
-        <div className="hidden md:block px-2 pb-4">
-          <p className="font-display text-2xl font-bold">Sibol</p>
-          <p className="text-xs uppercase tracking-[0.2em] opacity-70">Staff Panel</p>
+    <div className="admin-console md:grid md:grid-cols-[17rem_minmax(0,1fr)] md:min-h-[calc(100dvh-4rem)]">
+      <aside className="admin-sidebar sticky top-[3.75rem] z-30 p-4 text-sibol-cream md:top-16 md:flex md:h-[calc(100dvh-4rem)] md:flex-col md:overflow-y-auto md:p-6">
+        <div className="mb-3 flex items-center gap-3 md:mb-8">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sibol-gold/60 bg-sibol-gold font-display text-2xl font-bold text-sibol-deep">
+            s
+          </span>
+          <div>
+            <p className="font-display text-xl font-bold tracking-wide">Sibol</p>
+            <p className="text-[0.65rem] uppercase tracking-[0.18em] text-sibol-cream/70">
+              Coffee &amp; flowers
+            </p>
+          </div>
         </div>
-        <nav className="flex md:flex-col gap-1 overflow-x-auto">
+        <p className="mb-2 hidden px-3 text-[0.65rem] font-bold uppercase tracking-[0.2em] text-sibol-cream/55 md:block">
+          Cafe floor
+        </p>
+        <nav className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0" aria-label="Staff sections">
           {visible.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
               aria-pressed={t.id === tab}
               title={t.hint}
-              className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm text-left transition ${
-                t.id === tab ? "bg-sibol-cream text-sibol-green font-bold" : "hover:bg-white/10"
+              className={`flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-sm transition ${
+                t.id === tab
+                  ? "bg-sibol-cream font-bold text-sibol-green shadow-sm"
+                  : "text-sibol-cream/80 hover:bg-white/10 hover:text-white"
               }`}
             >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-white/10 font-display text-base" aria-hidden="true">
+                {t.icon}
+              </span>
               <span>{t.id}</span>
             </button>
           ))}
         </nav>
-        <Link href="/home" className="hidden md:block mt-auto px-2 pt-4 text-xs opacity-70 hover:opacity-100 hover:underline">
-          ← Back to site
-        </Link>
+        <div className="mt-auto hidden border-t border-white/15 pt-5 md:block">
+          <p className="px-2 text-xs text-sibol-cream/55">A little care in every cup.</p>
+          <Link href="/home" className="mt-3 block rounded-xl px-3 py-2 text-sm text-sibol-cream/80 hover:bg-white/10 hover:text-white">
+            ← Back to the cafe
+          </Link>
+        </div>
       </aside>
-      <section className="flex-1 min-w-0 md:pl-2">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="ml-auto flex items-center gap-3 text-sm">
+      <section className="min-w-0 px-4 py-5 sm:px-6 md:px-8 md:py-7">
+        <div className="admin-topbar z-20 -mx-4 -mt-5 mb-6 flex items-center justify-between gap-4 border-b border-sibol-sand/80 px-4 py-3 sm:-mx-6 sm:px-6 md:sticky md:top-16 md:-mx-8 md:-mt-7 md:px-8 md:py-4">
+          <div className="min-w-0">
+            <p className="text-[0.65rem] font-bold uppercase tracking-[0.18em] text-sibol-terra">
+              Sibol · Staff workspace
+            </p>
+            <h1 className="mt-0.5 truncate font-display text-2xl font-bold text-sibol-deep sm:text-3xl">
+              {tab}
+            </h1>
+            <p className="mt-0.5 hidden text-sm text-sibol-green/75 sm:block">
+              {tab === "Dashboard" ? "A warm overview of the cafe floor." : activeTab?.hint}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {role && (
-              <span className="rounded-full bg-sibol-pink/25 text-sibol-green px-3 py-1 text-xs font-bold">
+              <span className="rounded-full border border-sibol-pink/40 bg-sibol-pink/20 px-3 py-1 text-[0.65rem] font-bold tracking-wide text-sibol-deep">
                 {role}
               </span>
             )}
-            <span className="font-bold hidden sm:inline">{name}</span>
-            <button onClick={out} className="hover:underline opacity-70">
+            <span className="hidden max-w-36 truncate text-sm font-semibold text-sibol-deep sm:inline">{name}</span>
+            <button onClick={out} className="rounded-full border border-sibol-sand px-3 py-1.5 text-xs font-semibold text-sibol-green hover:bg-white sm:text-sm">
               Sign out
             </button>
           </div>
         </div>
-        <h1 className="font-display text-3xl mb-1">{tab}</h1>
-        <p className="text-sm opacity-60 mb-4">
-          {tab === "Dashboard" ? "Welcome back. Here's the floor at a glance." : TABS.find((t) => t.id === tab)?.hint}
-        </p>
         {tab === "Dashboard" && <Dashboard go={setTab} />}
         {tab === "Queue" && <Queue />}
         {tab === "Claim" && <Claim />}
@@ -194,25 +231,41 @@ function Dashboard({ go }: { go: (t: (typeof TABS)[number]["id"]) => void }) {
   ];
   return (
     <div className="space-y-4">
+      <section className="admin-welcome relative overflow-hidden rounded-3xl p-5 text-sibol-cream sm:p-7">
+        <div className="relative z-10 max-w-xl">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-sibol-gold">
+            At the heart of Sibol
+          </p>
+          <h2 className="mt-2 font-display text-2xl font-bold leading-tight sm:text-3xl">
+            Good things grow here.
+          </h2>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-sibol-cream/80">
+            Keep the orders flowing and every guest feeling welcome.
+          </p>
+        </div>
+        <span className="pointer-events-none absolute -right-4 -top-12 font-display text-[11rem] leading-none text-white/[0.06]" aria-hidden="true">
+          ❋
+        </span>
+      </section>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((c) => (
           <button
             key={c.label}
             onClick={() => go(c.tab)}
-            className="rounded-2xl border border-sibol-sand bg-white p-4 text-left hover:shadow-md transition"
+            className="admin-panel group rounded-2xl p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg"
           >
             <div className="flex items-start justify-between">
-              <span className={`rounded-lg px-2 py-1.5 ${c.sw}`} aria-hidden>
-                <span className="block h-2.5 w-2.5 rounded-full bg-white/80" />
+              <span className={`grid h-10 w-10 place-items-center rounded-2xl ${c.sw} text-white shadow-sm`} aria-hidden="true">
+                <span className="block h-3 w-3 rounded-full border-2 border-white/80" />
               </span>
-              <span aria-hidden>→</span>
+              <span className="text-sm text-sibol-green/50 transition group-hover:translate-x-1 group-hover:text-sibol-green" aria-hidden="true">→</span>
             </div>
             {rep ? (
-              <div className="tnum font-display text-3xl mt-2">{c.n}</div>
+              <div className="tnum mt-3 font-display text-3xl font-bold text-sibol-deep">{c.n}</div>
             ) : (
-              <div className="mt-2 h-9 w-24 rounded bg-sibol-sand/70 animate-pulse" aria-label="Loading" />
+              <div className="mt-3 h-9 w-24 rounded bg-sibol-sand/70 animate-pulse" aria-hidden />
             )}
-            <div className="text-sm opacity-70">{c.label}</div>
+            <div className="mt-1 text-sm text-sibol-green/75">{c.label}</div>
           </button>
         ))}
       </div>
@@ -220,41 +273,42 @@ function Dashboard({ go }: { go: (t: (typeof TABS)[number]["id"]) => void }) {
         <p className="text-sm text-red-700">Stats aren&apos;t loading — retrying…</p>
       )}
       <div className="grid gap-3 lg:grid-cols-2">
-        <div className="rounded-2xl border border-sibol-sand bg-white p-4">
-          <p className="text-xs font-bold uppercase tracking-[0.15em] opacity-60 mb-3">Quick actions</p>
+        <div className="admin-panel rounded-2xl p-4 sm:p-5">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-sibol-terra">A few quick things</p>
           <div className="space-y-1">
             {[
               { label: "Verify a pickup code", tab: "Claim" as const },
               { label: "Moderate the wall", tab: "Wall" as const },
               { label: "Toggle menu items", tab: "Menu" as const },
             ].map((a) => (
-              <button key={a.label} onClick={() => go(a.tab)} className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-sm font-bold hover:bg-sibol-cream/60 text-left">
-                <span aria-hidden>+</span> {a.label}
+              <button key={a.label} onClick={() => go(a.tab)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left text-sm font-semibold text-sibol-deep hover:bg-sibol-cream">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-sibol-sand text-sibol-terra" aria-hidden="true">+</span>
+                {a.label}
               </button>
             ))}
           </div>
         </div>
-        <div className="rounded-2xl border border-sibol-sand bg-white p-4">
-          <p className="text-xs font-bold uppercase tracking-[0.15em] opacity-60 mb-3">Recent activity</p>
+        <div className="admin-panel rounded-2xl p-4 sm:p-5">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-sibol-terra">Fresh from the floor</p>
           <div className="divide-y divide-sibol-sand/60">
             {(act?.events ?? []).slice(0, 8).map((e) => (
               <div key={e.id} className="flex items-baseline gap-2 py-2 text-sm">
                 <span className="font-bold">
                   {e.from ? `${e.from} → ${e.to}` : e.to}
                 </span>
-                <span className="opacity-60">{e.claimCode}</span>
-                <span className="ml-auto text-xs opacity-50 whitespace-nowrap">{ago(e.createdAt)}</span>
+                <span className="opacity-80">{e.claimCode}</span>
+                <span className="ml-auto text-xs opacity-80 whitespace-nowrap">{ago(e.createdAt)}</span>
               </div>
             ))}
             {!act && !actFailed && (
-              <div className="space-y-2 py-1" aria-label="Loading activity" aria-hidden>
+              <div className="space-y-2 py-1" aria-hidden>
                 {[0, 1, 2].map((i) => (
                   <div key={i} className="h-5 rounded bg-sibol-sand/60 animate-pulse" />
                 ))}
               </div>
             )}
-            {actFailed && !act && <p className="text-sm opacity-60">Couldn't load activity — retrying…</p>}
-            {act && !act.events.length && <p className="text-sm opacity-60">Nothing yet today.</p>}
+            {actFailed && !act && <p className="text-sm opacity-80">Couldn&apos;t load activity — retrying…</p>}
+            {act && !act.events.length && <p className="text-sm opacity-80">Nothing yet today.</p>}
           </div>
         </div>
       </div>
@@ -298,36 +352,40 @@ function Queue() {
   };
   const NEXT: Record<string, string> = { PENDING: "CONFIRMED", CONFIRMED: "PREPARING", PREPARING: "READY", READY: "CLAIMED" };
   return (
-    <div className="grid gap-2">
-      <p className="text-xs opacity-60">READY orders are handed off in the Claim tab.</p>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <p className="text-xs text-sibol-green/75 sm:col-span-2 xl:col-span-3">READY orders are handed off in the Claim tab.</p>
       {(data?.orders ?? []).map((o) => (
-        <div key={o.id} className="rounded-xl bg-white border border-sibol-sand p-3 text-sm">
-          <div className="flex justify-between">
-            <b>
-              {o.claimCode} · {o.guestName ?? "—"}
-            </b>
-            <span className="font-bold text-sibol-green">{o.status}</span>
+        <div key={o.id} className="admin-panel rounded-2xl p-4 text-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="tnum font-bold tracking-wide text-sibol-deep">{o.claimCode}</p>
+              <p className="mt-1 truncate text-xs text-sibol-green/70">{o.guestName ?? "Guest order"}</p>
+            </div>
+            <span className="rounded-full bg-sibol-sand/70 px-2.5 py-1 text-[0.65rem] font-bold tracking-wide text-sibol-green">{o.status}</span>
           </div>
-          <div className="opacity-70">
-            {o.items.map((i) => `${i.quantity}× ${i.name}`).join("; ")} · {peso(o.total)}
+          <div className="mt-4 border-t border-sibol-sand/80 pt-3 text-xs leading-relaxed text-sibol-green/75">
+            {o.items.map((i) => `${i.quantity}× ${i.name}`).join("; ")}
           </div>
-          <div className="flex gap-2 mt-2">
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <span className="tnum font-display text-lg font-bold text-sibol-deep">{peso(o.total)}</span>
+            <div className="flex gap-2">
             {NEXT[o.status] && NEXT[o.status] !== "CLAIMED" && (
-              <button onClick={() => advance(o.id, NEXT[o.status])} className="rounded-full bg-sibol-green text-white text-xs px-3 py-1.5">
+              <button onClick={() => advance(o.id, NEXT[o.status])} className="rounded-full bg-sibol-green px-3 py-1.5 text-xs font-bold text-white hover:bg-sibol-deep">
                 → {NEXT[o.status]}
               </button>
             )}
             {o.status !== "CLAIMED" && o.status !== "CANCELLED" && (
-              <button onClick={() => advance(o.id, "CANCELLED")} className="rounded-full border text-xs px-3 py-1.5">
+              <button onClick={() => advance(o.id, "CANCELLED")} className="rounded-full border border-sibol-sand px-3 py-1.5 text-xs text-sibol-green hover:bg-sibol-sand/50">
                 Cancel
               </button>
             )}
+            </div>
           </div>
         </div>
       ))}
-      {!data && !failed && <p>Loading…</p>}
-      {failed && !data && <p className="text-sm opacity-70">Couldn't load the queue — retrying…</p>}
-      {data && !data.orders.length && <p className="text-sm opacity-70">No live orders. New checkouts land here.</p>}
+      {!data && !failed && <p className="text-sm text-sibol-green/70">Loading orders…</p>}
+      {failed && !data && <p className="text-sm text-sibol-terra">Couldn&apos;t load the queue — retrying…</p>}
+      {data && !data.orders.length && <p className="admin-panel rounded-2xl p-6 text-sm text-sibol-green/70 sm:col-span-2 xl:col-span-3">No live orders. New checkouts land here.</p>}
     </div>
   );
 }
@@ -336,24 +394,38 @@ function Claim() {
   const [code, setCode] = useState("");
   const [out, setOut] = useState("");
   const [busy, setBusy] = useState(false);
-  const submit = async () => {
-    if (busy || !code.trim()) return;
+  const { data: queue, load: reloadQueue } = useRefresh<{ orders: Order[] }>("/api/admin/orders");
+  const ready = (queue?.orders ?? []).filter((o) => o.status === "READY");
+  const submit = async (raw?: string) => {
+    const value = (raw ?? code).trim().toUpperCase();
+    if (busy || !value) return;
     setBusy(true);
     try {
       const res = await fetch("/api/admin/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code: value }),
       });
       const d = await res.json();
       setOut(res.ok ? `✓ ${d.claimCode} claimed — ${d.guestName} · ${peso(d.total)}` : `✘ ${d.error}`);
+      if (res.ok) {
+        setCode("");
+        reloadQueue();
+      }
     } finally {
       setBusy(false);
     }
   };
   return (
-    <div className="max-w-sm">
+    <div className="admin-panel max-w-xl rounded-3xl p-5 sm:p-7">
+      <div className="mb-5">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-sibol-terra">At the counter</p>
+        <h2 className="mt-1 font-display text-2xl font-bold text-sibol-deep">Hand over an order</h2>
+        <p className="mt-1 text-sm text-sibol-green/70">Enter the guest&apos;s pickup code to verify and complete the handoff.</p>
+      </div>
+      <label htmlFor="pickup-code" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-sibol-green">Pickup code</label>
       <input
+        id="pickup-code"
         value={code}
         onChange={(e) => setCode(e.target.value.toUpperCase())}
         onKeyDown={(e) => e.key === "Enter" && submit()}
@@ -361,10 +433,31 @@ function Claim() {
         aria-label="Pickup code"
         className="tnum w-full rounded-xl border border-sibol-sand bg-white p-3 mb-3 uppercase outline-none focus:border-sibol-green"
       />
-      <button onClick={submit} disabled={busy} className="w-full rounded-xl bg-sibol-green text-white font-bold py-3 disabled:opacity-50">
+      <button onClick={() => submit()} disabled={busy} className="w-full rounded-xl bg-sibol-green py-3 font-bold text-white shadow-sm hover:bg-sibol-deep disabled:opacity-80">
         {busy ? "Verifying…" : "Verify & claim"}
       </button>
-      {out && <p className="mt-3 text-sm">{out}</p>}
+      {out && <p role="status" className="mt-3 rounded-xl bg-sibol-cream px-3 py-2 text-sm text-sibol-deep">{out}</p>}
+      {ready.length > 0 && (
+        <div className="mt-4 space-y-2">
+          <p className="text-sm font-bold">Ready for handoff</p>
+          {ready.map((o) => (
+            <div
+              key={o.id}
+              className="rounded-xl bg-white border border-sibol-sand p-3 text-sm flex items-center justify-between gap-2"
+            >
+              <span className="tnum font-bold">{o.claimCode}</span>
+              <span className="opacity-80 truncate flex-1">{o.guestName ?? "—"}</span>
+              <button
+                onClick={() => submit(o.claimCode)}
+                disabled={busy}
+                className="rounded-full bg-sibol-green text-white text-xs font-bold px-4 py-1.5 disabled:opacity-50"
+              >
+                Claim
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -412,14 +505,18 @@ function MenuCtl() {
     <div className="grid gap-2">
       {cats.flatMap((c) =>
         c.products.map((p) => (
-          <div key={p.id} className="rounded-xl bg-white border border-sibol-sand p-3 text-sm flex justify-between items-center">
-            <span className={p.available ? "" : "line-through opacity-50"}>
-              {p.name} · {peso(p.basePrice)}
-            </span>
+          <div key={p.id} className="admin-panel flex items-center justify-between gap-3 rounded-2xl p-3 text-sm sm:p-4">
+            <div className="min-w-0">
+              <p className={`truncate font-semibold ${p.available ? "text-sibol-deep" : "text-sibol-green/60 line-through"}`}>
+                {p.name}
+              </p>
+              <p className="tnum mt-0.5 text-xs text-sibol-green/65">{peso(p.basePrice)}</p>
+            </div>
             <button
               onClick={() => flip(p.id, p.available)}
               disabled={flipping === p.id}
-              className={`rounded-full text-xs px-3 py-1.5 ${p.available ? "border" : "bg-sibol-green text-white"} disabled:opacity-50`}
+              aria-pressed={p.available}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition disabled:opacity-80 ${p.available ? "border border-sibol-sand bg-white text-sibol-green hover:bg-sibol-cream" : "bg-sibol-green text-white hover:bg-sibol-deep"}`}
             >
               {flipping === p.id ? "…" : p.available ? "Hide" : "Show"}
             </button>
@@ -451,15 +548,14 @@ function WallMod() {
   };
   return (
     <div className="space-y-3">
-      <div className="flex gap-2" role="tablist" aria-label="Moderation queue">
+      <div className="flex gap-2" aria-label="Moderation queue">
         {WALL_FILTERS.map((f) => (
           <button
             key={f}
-            role="tab"
-            aria-selected={f === filter}
+            aria-pressed={f === filter}
             onClick={() => setFilter(f)}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold border ${
-              f === filter ? "bg-sibol-green text-white" : "bg-white"
+            className={`rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+              f === filter ? "border-sibol-green bg-sibol-green text-white" : "border-sibol-sand bg-white text-sibol-green hover:bg-sibol-cream"
             }`}
           >
             {f.charAt(0) + f.slice(1).toLowerCase()}
@@ -473,7 +569,7 @@ function WallMod() {
           maxLength={120}
           placeholder="Reject reason (optional, kept on record)"
           aria-label="Reject reason"
-          className="w-full rounded-xl border border-sibol-sand bg-white p-2.5 text-sm outline-none focus:border-sibol-green"
+          className="w-full rounded-xl border border-sibol-sand bg-white p-3 text-sm outline-none focus:border-sibol-green"
         />
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -500,9 +596,9 @@ function WallMod() {
           ))}
         </div>
       )}
-      {failed && !data && <p className="text-sm opacity-70">Couldn't load notes — retrying…</p>}
+      {failed && !data && <p className="text-sm text-sibol-terra">Couldn&apos;t load notes — retrying…</p>}
       {data && !data.notes.length && (
-        <p className="text-sm opacity-70">
+        <p className="admin-panel rounded-2xl p-5 text-sm text-sibol-green/70">
           {filter === "PENDING" ? "Queue empty — nothing waiting for review." : `No ${filter.toLowerCase()} notes.`}
         </p>
       )}
@@ -539,14 +635,14 @@ function Team() {
   };
   return (
     <div className="grid gap-2">
-      <p className="text-sm opacity-70">
+      <p className="max-w-3xl text-sm leading-relaxed text-sibol-green/75">
         Anyone who signs in with Google appears here. Give staff roles to unlock the dashboard for them — no passcode needed once they have one.
       </p>
       {users.map((u) => (
-        <div key={u.id} className="rounded-xl bg-white border border-sibol-sand p-3 text-sm flex flex-wrap items-center gap-2">
+        <div key={u.id} className="admin-panel flex flex-wrap items-center gap-3 rounded-2xl p-3 text-sm sm:p-4">
           <div className="min-w-0 flex-1">
             <div className="font-bold truncate">{u.email}</div>
-            <div className="opacity-60 text-xs">{u.name ?? "—"}</div>
+            <div className="opacity-80 text-xs">{u.name ?? "—"}</div>
           </div>
           <select
             value={u.role}
@@ -562,7 +658,7 @@ function Team() {
           </select>
         </div>
       ))}
-      {loaded && !users.length && <p className="text-sm opacity-70">No members yet — Google sign-ins appear here.</p>}
+      {loaded && !users.length && <p className="admin-panel rounded-2xl p-5 text-sm text-sibol-green/70">No members yet — Google sign-ins appear here.</p>}
       {!loaded && <p>Loading…</p>}
       {msg && <p className="text-sm text-red-700" role="alert">{msg}</p>}
     </div>
@@ -581,9 +677,10 @@ function Reports() {  const { data, failed } = useRefresh<{
   );
   return (
     <div className="space-y-3 text-sm">
-      <div className="rounded-xl bg-white border border-sibol-sand p-4">
-        <div className="font-display text-2xl">{peso(data.revenue)}</div>
-        <div className="opacity-70">{data.orders} live orders</div>
+      <div className="admin-panel rounded-2xl p-5 sm:p-6">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-sibol-terra">Today at a glance</p>
+        <div className="mt-2 font-display text-3xl font-bold text-sibol-deep">{peso(data.revenue)}</div>
+        <div className="mt-1 text-sm text-sibol-green/70">{data.orders} live orders</div>
         <div className="flex flex-wrap gap-1.5 mt-2">
           {order.map((s) => (
             <span key={s} className="rounded-full bg-sibol-sand/60 px-2.5 py-1 text-xs font-bold">
@@ -592,10 +689,10 @@ function Reports() {  const { data, failed } = useRefresh<{
           ))}
         </div>
       </div>
-      <div className="rounded-xl bg-white border border-sibol-sand p-4">
-        <div className="font-bold mb-1">Top sellers</div>
+      <div className="admin-panel rounded-2xl p-5 sm:p-6">
+        <div className="mb-3 font-display text-lg font-bold text-sibol-deep">Top sellers</div>
         {data.top.map((t) => (
-          <div key={t.name} className="flex justify-between">
+          <div key={t.name} className="flex justify-between border-t border-sibol-sand/70 py-2">
             <span>{t.name} × {t.qty}</span>
             <span>{peso(t.gross)}</span>
           </div>

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { peso } from "@/components/cart-provider";
+import { ProductPhoto } from "@/components/product-photo";
+import { productImage } from "@/lib/product-images";
 
 type Product = { id: string; name: string; basePrice: number; isSpecial: boolean };
 
@@ -43,10 +45,17 @@ export function Specials() {
           <Link
             key={p.id}
             href="/menu"
-            className="rounded-xl bg-white p-4 shadow-sm border border-sibol-sand flex justify-between items-center"
+            className="rounded-xl bg-white shadow-sm border border-sibol-sand overflow-hidden hover:shadow-md transition"
           >
-            <span className="font-bold">{p.name}</span>
-            <span className="tnum text-sibol-green font-bold">{peso(p.basePrice)}</span>
+            <ProductPhoto
+              src={productImage(p.name)}
+              alt={p.name}
+              className="h-32 w-full object-cover"
+            />
+            <div className="p-4 flex justify-between items-center">
+              <span className="font-bold">{p.name}</span>
+              <span className="tnum text-sibol-green font-bold">{peso(p.basePrice)}</span>
+            </div>
           </Link>
         ))}
       </div>

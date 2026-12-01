@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function TrackIndex() {
@@ -10,11 +10,19 @@ export default function TrackIndex() {
     const c = code.trim().toUpperCase();
     if (c) router.push(`/track/${encodeURIComponent(c)}`);
   };
+  useEffect(() => {
+    try {
+      const last = localStorage.getItem("sibol-claim");
+      if (last) setCode(last);
+    } catch {
+      /* private mode */
+    }
+  }, []);
   return (
     <div className="max-w-md">
       <h1 className="font-display text-3xl mb-2">Track your order</h1>
       <p className="opacity-70 text-sm mb-4">
-        Enter the claim code from your receipt — it looks like SB-XXXX.
+        Enter the code shown after checkout — it looks like SB-XXXX.
       </p>
       <div className="flex gap-2">
         <div className="flex-1">

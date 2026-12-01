@@ -85,7 +85,7 @@ export default function CheckoutPage() {
         autoComplete="name"
         className="mt-1 w-full rounded-xl border border-sibol-sand bg-white p-3 mb-3 outline-none focus:border-sibol-green"
       />
-      {error && <p className="text-red-700 text-sm mb-3">{error}</p>}
+      {error && <p role="alert" className="text-red-700 text-sm mb-3">{error}</p>}
       <button
         onClick={submit}
         disabled={busy}

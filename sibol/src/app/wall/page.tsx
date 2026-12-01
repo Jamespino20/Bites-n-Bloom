@@ -54,7 +54,7 @@ export default function WallPage() {
   return (
     <div>
       <h1 className="font-display text-3xl mb-1">Freedom Wall</h1>
-      <p className="opacity-70 text-sm mb-4">
+      <p className="opacity-80 text-sm mb-4">
         Pin a note for the cafe wall. Staff approve every note before it shows.
       </p>
 
@@ -89,20 +89,23 @@ export default function WallPage() {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <div className="flex gap-2" role="radiogroup" aria-label="Note color">
             {NOTE_COLORS.map((c) => (
-              <button
-                key={c.hex}
-                role="radio"
-                aria-checked={color === c.hex}
-                title={c.name}
-                aria-label={`${c.name} note`}
-                onClick={() => setColor(c.hex)}
-                style={{ background: c.hex }}
-                className={`h-8 w-8 rounded-full border-2 transition ${
-                  color === c.hex
-                    ? "border-sibol-green scale-110"
-                    : "border-black/10 hover:scale-105"
-                }`}
-              />
+              <label key={c.hex} title={c.name} className="relative cursor-pointer">
+                <input
+                  type="radio"
+                  name="note-color"
+                  value={c.hex}
+                  checked={color === c.hex}
+                  onChange={() => setColor(c.hex)}
+                  className="peer sr-only"
+                  aria-label={`${c.name} note`}
+                />
+                <span
+                  style={{ background: c.hex }}
+                  className={`block h-8 w-8 rounded-full border-2 transition peer-checked:border-sibol-green peer-checked:scale-110 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sibol-leaf ${
+                    color === c.hex ? "border-sibol-green" : "border-black/10 hover:scale-105"
+                  }`}
+                />
+              </label>
             ))}
           </div>
           <button
@@ -114,7 +117,7 @@ export default function WallPage() {
           </button>
         </div>
         {sent && (
-          <p className="mt-2 text-sm text-sibol-green">
+          <p className="mt-2 text-sm text-sibol-green" role="status">
             Pinned — shows here once approved.
           </p>
         )}

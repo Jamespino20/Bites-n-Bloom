@@ -1,13 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/prisma/db";
-import { hasStaffCookie, isStaff, sessionRole, sessionUserId } from "@/lib/admin";
+import { isAdmin, isStaff, sessionUserId } from "@/lib/admin";
 
 const ROLES = ["CUSTOMER", "STAFF", "FLORIST", "ADMIN"] as const;
-
-async function isAdmin(): Promise<boolean> {
-  if (await hasStaffCookie()) return true; // shared passcode = full trust
-  return (await sessionRole()) === "ADMIN";
-}
 
 // GET /api/admin/users — staff roster (id, email, name, role). Admins only.
 export async function GET() {

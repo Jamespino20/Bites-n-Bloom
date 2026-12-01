@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Specials } from "@/components/specials";
+import { Gallery } from "@/components/gallery";
 
 export default function Home() {
   return (
@@ -45,6 +46,7 @@ export default function Home() {
           ))}
         </ol>
       </section>
+      <Gallery />
       <Specials />
     </div>
   );

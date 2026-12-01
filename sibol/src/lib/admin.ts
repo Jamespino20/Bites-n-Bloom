@@ -31,6 +31,12 @@ export async function isStaff(): Promise<boolean> {
   return role !== null && STAFF_ROLES.has(role);
 }
 
+// Admin means a Google-signed ADMIN role — never the shared passcode.
+// First admin is bootstrapped via scripts/promote.ts, then manages Team.
+export async function isAdmin(): Promise<boolean> {
+  return (await sessionRole()) === "ADMIN";
+}
+
 export async function hasStaffCookie(): Promise<boolean> {
   const jar = await cookies();
   return jar.get(COOKIE)?.value === "1";

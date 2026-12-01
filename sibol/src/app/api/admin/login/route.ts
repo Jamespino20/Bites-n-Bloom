@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isStaff, setStaffCookie, clearStaffCookie, staffCode } from "@/lib/admin";
+import { isStaff, setStaffCookie, clearStaffCookie, staffCode, hasStaffCookie, sessionRole } from "@/lib/admin";
 
 // POST /api/admin/login { code } — staff passcode (env STAFF_CODE).
 // Upgrade path: Auth.js with staff role; same cookie contract.
@@ -28,7 +28,12 @@ export async function DELETE() {
   return NextResponse.json({ ok: true });
 }
 
-// GET /api/admin/login — session check.
+// GET /api/admin/login — session check (also reports cookie state so the
+// console can scope tabs for passcode-only staff).
 export async function GET() {
-  return NextResponse.json({ staff: await isStaff() });
+  return NextResponse.json({
+    staff: await isStaff(),
+    role: await sessionRole(),
+    cookie: await hasStaffCookie(),
+  });
 }
