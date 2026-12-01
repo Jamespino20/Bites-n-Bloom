@@ -5,3 +5,6 @@ sibol/GLBs
 sibol/.next
 sibol/node_modules
 *.zip
+# Repo-root-only payload: source drops and local tooling, never built.
+assets
+.playwright-mcp
