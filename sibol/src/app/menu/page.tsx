@@ -9,6 +9,7 @@ type Product = {
   name: string;
   details: string | null;
   basePrice: number;
+  isSpecial?: boolean;
   variants: Variant[];
 };
 type Category = { id: string; name: string; products: Product[] };
@@ -93,7 +94,14 @@ export default function MenuPage() {
             className="rounded-xl bg-white border border-sibol-sand p-4 flex justify-between items-center"
           >
             <div>
-              <div className="font-bold">{p.name}</div>
+              <div className="font-bold">
+                {p.name}
+                {p.isSpecial && (
+                  <span className="ml-2 rounded-full bg-sibol-gold/40 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-sibol-deep">
+                    House special
+                  </span>
+                )}
+              </div>
               {p.details && <div className="text-xs opacity-70 mt-0.5 max-w-md">{p.details}</div>}
               <div className="tnum text-sibol-green font-bold">{peso(p.basePrice)}</div>
             </div>

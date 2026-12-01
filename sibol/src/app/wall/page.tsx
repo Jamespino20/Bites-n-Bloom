@@ -120,18 +120,18 @@ export default function WallPage() {
         )}
       </div>
 
-      <div className="mt-6 columns-1 gap-4 sm:columns-2">
+      <div className="mt-6 flex flex-wrap gap-6 pt-1">
         {notes === null &&
           [0, 1, 2, 3].map((i) => (
             <div
               key={i}
               aria-label="Loading notes"
-              className="mb-4 break-inside-avoid animate-pulse rounded-sm p-8"
+              className="h-32 w-full animate-pulse rounded-sm sm:w-64"
               style={{ background: NOTE_COLORS[i % NOTE_COLORS.length].hex, opacity: 0.55 }}
             />
           ))}
         {(notes ?? []).map((n, i) => (
-          <div key={n.id} className="mb-4 break-inside-avoid max-w-80">
+          <div key={n.id} className="w-full sm:w-64">
             <StickyNote
               body={n.body}
               color={n.color}
