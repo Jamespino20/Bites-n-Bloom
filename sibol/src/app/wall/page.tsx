@@ -131,7 +131,7 @@ export default function WallPage() {
             />
           ))}
         {(notes ?? []).map((n, i) => (
-          <div key={n.id} className="mb-4 break-inside-avoid">
+          <div key={n.id} className="mb-4 break-inside-avoid max-w-80">
             <StickyNote
               body={n.body}
               color={n.color}
