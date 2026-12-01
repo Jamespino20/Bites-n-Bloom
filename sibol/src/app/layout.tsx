@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <AuthSession>
           <CartProvider>
-            <header className="bg-sibol-green text-sibol-cream relative">
+            <header className="bg-sibol-green text-sibol-cream sticky top-0 z-40">
               <div className="mx-auto max-w-5xl px-4 py-3 flex items-center gap-3">
                 <Link href="/" className="font-display text-2xl font-bold tracking-wide">
                   Sibol
