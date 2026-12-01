@@ -22,9 +22,15 @@ export function SiteNav() {
   const role = (data?.user as { role?: string } | undefined)?.role;
   const roleStaff = role === "STAFF" || role === "FLORIST" || role === "ADMIN";
   useEffect(() => {
-    fetch("/api/admin/login")
-      .then(async (r) => setCookieStaff((await r.json()).staff === true))
-      .catch(() => {});
+    const check = () =>
+      fetch("/api/admin/login")
+        .then(async (r) => setCookieStaff((await r.json()).staff === true))
+        .catch(() => {});
+    check();
+    // Passcode login happens in-page (no reload), so re-check when the
+    // tab regains focus — staff see their modules immediately.
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
   }, []);
   const staff = roleStaff || cookieStaff;
   const links = staff ? [{ href: "/admin", label: "Dashboard" }] : LINKS;

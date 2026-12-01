@@ -120,8 +120,8 @@ export default function AdminPage() {
     (t) => !role || (t.roles as readonly string[]).includes(role),
   );
   return (
-    <div className="md:flex md:items-stretch md:min-h-[70vh] md:-m-0">
-      <aside className="md:w-60 md:shrink-0 rounded-2xl bg-sibol-green text-sibol-cream p-3 md:p-5 md:flex md:flex-col mb-4 md:mb-0">
+    <div className="md:flex md:items-start md:min-h-[70vh]">
+      <aside className="md:w-60 md:shrink-0 bg-sibol-green text-sibol-cream p-3 md:p-5 md:flex md:flex-col mb-4 md:mb-0 rounded-2xl md:rounded-none md:rounded-r-2xl md:sticky md:top-0 md:h-screen md:overflow-y-auto md:-ml-4">
         <div className="hidden md:block px-2 pb-4">
           <p className="font-display text-2xl font-bold">Sibol</p>
           <p className="text-xs uppercase tracking-[0.2em] opacity-70">Staff Panel</p>

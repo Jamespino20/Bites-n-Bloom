@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   title: "Sibol Cafe — Bites & Blooms",
   description:
     "Order from Sibol Coffee & Flowers: dishes, drinks, bouquets. Where growth begins.",
+  icons: {
+    icon: [{ url: "/favicon.ico" }, { url: "/favicon.png", type: "image/png" }],
+    apple: "/favicon.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
