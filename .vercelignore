@@ -1,0 +1,7 @@
+# CLI deploys run from the repo root (project Root Directory = sibol).
+# Keep the 700MB+ local asset drops and build output out of the upload —
+# GLBs + Blender sources live in Blob/CDN, never in the deployment.
+sibol/GLBs
+sibol/.next
+sibol/node_modules
+*.zip
