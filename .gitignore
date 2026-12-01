@@ -7,3 +7,6 @@ Thumbs.db
 sibol/.env
 
 .playwright-mcp/
+
+# Local Vercel project link (IDs only, per-machine).
+.vercel/
