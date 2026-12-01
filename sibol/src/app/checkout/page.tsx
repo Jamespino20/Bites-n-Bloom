@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart, peso } from "@/components/cart-provider";
@@ -49,7 +50,7 @@ export default function CheckoutPage() {
       <div>
         <h1 className="font-display text-3xl mb-4">Cart</h1>
         <p className="opacity-70">
-          Empty — <a href="/menu" className="underline">tap Add on the menu</a>.
+          Empty — <Link href="/menu" className="underline">tap Add on the menu</Link>.
         </p>
       </div>
     );
@@ -72,12 +73,17 @@ export default function CheckoutPage() {
           </div>
         ))}
       </div>
-      <div className="font-bold text-xl mb-4">Total {peso(cart.total)}</div>
+      <div className="tnum font-bold text-xl mb-4">Total {peso(cart.total)}</div>
+      <label htmlFor="checkout-name" className="text-sm font-bold">
+        Name for reservation
+      </label>
       <input
+        id="checkout-name"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Name for reservation"
-        className="w-full rounded-xl border border-sibol-sand bg-white p-3 mb-3"
+        placeholder="e.g. Maria"
+        autoComplete="name"
+        className="mt-1 w-full rounded-xl border border-sibol-sand bg-white p-3 mb-3 outline-none focus:border-sibol-green"
       />
       {error && <p className="text-red-700 text-sm mb-3">{error}</p>}
       <button

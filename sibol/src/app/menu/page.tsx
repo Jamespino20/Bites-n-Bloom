@@ -18,6 +18,7 @@ export default function MenuPage() {
   const [cats, setCats] = useState<Category[]>([]);
   const [addons, setAddons] = useState<Addon[]>([]);
   const [active, setActive] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [sel, setSel] = useState<{ product: Product; variantId: string; addonIds: string[]; qty: number } | null>(null);
   const cart = useCart();
 
@@ -28,7 +29,9 @@ export default function MenuPage() {
         setCats(d.categories);
         setAddons(d.addons);
         setActive(d.categories[0]?.id ?? null);
-      });
+        setLoaded(true);
+      })
+      .catch(() => setLoaded(true));
   }, []);
 
   const cat = cats.find((c) => c.id === active);
@@ -50,6 +53,26 @@ export default function MenuPage() {
   return (
     <div>
       <h1 className="font-display text-3xl mb-4">Menu</h1>
+      {!loaded && (
+        <div aria-label="Loading menu">
+          <div className="flex gap-2 overflow-hidden pb-2 mb-4" aria-hidden>
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="h-9 w-24 shrink-0 rounded-full bg-sibol-sand/70 animate-pulse" />
+            ))}
+          </div>
+          <div className="grid gap-3" aria-hidden>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="rounded-xl bg-white/60 border border-sibol-sand p-4 flex justify-between items-center animate-pulse">
+                <span className="h-5 w-40 rounded bg-sibol-sand/70" />
+                <span className="h-5 w-16 rounded bg-sibol-sand/70" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {loaded && !cats.length && (
+        <p className="text-sm opacity-70">The menu is empty right now — check back soon.</p>
+      )}
       <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
         {cats.map((c) => (
           <button
@@ -71,7 +94,8 @@ export default function MenuPage() {
           >
             <div>
               <div className="font-bold">{p.name}</div>
-              <div className="text-sibol-green font-bold">{peso(p.basePrice)}</div>
+              {p.details && <div className="text-xs opacity-70 mt-0.5 max-w-md">{p.details}</div>}
+              <div className="tnum text-sibol-green font-bold">{peso(p.basePrice)}</div>
             </div>
             <button
               onClick={() => open(p)}
@@ -84,8 +108,17 @@ export default function MenuPage() {
       </div>
 
       {sel && (
-        <div className="fixed inset-0 bg-black/50 flex items-end justify-center z-20">
-          <div className="bg-white w-full max-w-lg rounded-t-2xl p-5 max-h-[85vh] overflow-auto">
+        <div
+          className="fixed inset-0 bg-black/50 flex items-end justify-center z-20"
+          onClick={() => setSel(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Customize ${sel.product.name}`}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-lg rounded-t-2xl p-5 max-h-[85vh] overflow-auto"
+          >
             <h2 className="font-display text-2xl">{sel.product.name}</h2>
             {sel.product.variants.length > 0 && (
               <div className="mt-3">

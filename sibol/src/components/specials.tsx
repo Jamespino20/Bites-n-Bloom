@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { peso } from "@/components/cart-provider";
 
@@ -39,14 +40,14 @@ export function Specials() {
       <h2 className="font-display text-2xl mb-3">House specials</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {items.map((p) => (
-          <a
+          <Link
             key={p.id}
             href="/menu"
             className="rounded-xl bg-white p-4 shadow-sm border border-sibol-sand flex justify-between items-center"
           >
             <span className="font-bold">{p.name}</span>
-            <span className="text-sibol-green font-bold">{peso(p.basePrice)}</span>
-          </a>
+            <span className="tnum text-sibol-green font-bold">{peso(p.basePrice)}</span>
+          </Link>
         ))}
       </div>
     </section>

@@ -17,14 +17,21 @@ export default function TrackIndex() {
         Enter the claim code from your receipt — it looks like SB-XXXX.
       </p>
       <div className="flex gap-2">
-        <input
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          onKeyDown={(e) => e.key === "Enter" && go()}
-          placeholder="SB-XXXX"
-          className="flex-1 rounded-xl border border-sibol-sand bg-white p-3 uppercase"
-        />
-        <button onClick={go} className="rounded-xl bg-sibol-green text-white font-bold px-6">
+        <div className="flex-1">
+          <label htmlFor="track-code" className="sr-only">
+            Claim code
+          </label>
+          <input
+            id="track-code"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            onKeyDown={(e) => e.key === "Enter" && go()}
+            placeholder="SB-XXXX"
+            autoComplete="off"
+            className="w-full rounded-xl border border-sibol-sand bg-white p-3 uppercase tnum outline-none focus:border-sibol-green"
+          />
+        </div>
+        <button onClick={go} className="rounded-xl bg-sibol-green text-white font-bold px-6 hover:opacity-90">
           Track
         </button>
       </div>

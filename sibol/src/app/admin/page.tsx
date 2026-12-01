@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { signIn, signOut, useSession } from "next-auth/react";
 import { peso } from "@/components/cart-provider";
+import { StickyNote, tiltFor } from "@/components/sticky-note";
 
 type Order = {
   id: string;
@@ -12,16 +14,16 @@ type Order = {
   total: number;
   items: { name: string; quantity: number }[];
 };
-type Note = { id: string; body: string; color: string | null };
+type Note = { id: string; body: string; color: string | null; pseudonym: string | null };
 
 const TABS = [
-  { id: "Dashboard", icon: "🏠", hint: "Overview & activity", roles: ["ADMIN", "STAFF", "FLORIST"] },
-  { id: "Queue", icon: "🧾", hint: "Live order queue", roles: ["ADMIN", "STAFF", "FLORIST"] },
-  { id: "Claim", icon: "🌸", hint: "Verify pickup codes", roles: ["ADMIN", "STAFF"] },
-  { id: "Menu", icon: "🍵", hint: "Availability toggles", roles: ["ADMIN", "FLORIST"] },
-  { id: "Wall", icon: "📌", hint: "Moderate notes", roles: ["ADMIN", "STAFF", "FLORIST"] },
-  { id: "Team", icon: "👥", hint: "Members & roles", roles: ["ADMIN"] },
-  { id: "Reports", icon: "📊", hint: "Sales snapshot", roles: ["ADMIN"] },
+  { id: "Dashboard", hint: "Overview & activity", roles: ["ADMIN", "STAFF", "FLORIST"] },
+  { id: "Queue", hint: "Live order queue", roles: ["ADMIN", "STAFF", "FLORIST"] },
+  { id: "Claim", hint: "Verify pickup codes", roles: ["ADMIN", "STAFF"] },
+  { id: "Menu", hint: "Availability toggles", roles: ["ADMIN", "FLORIST"] },
+  { id: "Wall", hint: "Moderate notes", roles: ["ADMIN", "STAFF", "FLORIST"] },
+  { id: "Team", hint: "Members & roles", roles: ["ADMIN"] },
+  { id: "Reports", hint: "Sales snapshot", roles: ["ADMIN"] },
 ] as const;
 
 function ago(iso: string | unknown) {
@@ -39,7 +41,7 @@ export default function AdminPage() {
   const [code, setCode] = useState("");
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("Dashboard");
   const [loginError, setLoginError] = useState("");
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const role = (session?.user as { role?: string } | undefined)?.role;
   const name = session?.user?.name ?? session?.user?.email ?? "Staff";
 
@@ -79,6 +81,11 @@ export default function AdminPage() {
             <span>or staff passcode</span>
             <div className="h-px flex-1 bg-black/15" />
           </div>
+          {role === "CUSTOMER" && session?.user?.email && (
+            <p className="mb-3 rounded-lg bg-sibol-sand/60 px-3 py-2 text-xs">
+              Signed in as {session.user.email} — ask an admin for a staff role to open this console.
+            </p>
+          )}
           <input
             type="password"
             value={code}
@@ -95,13 +102,14 @@ export default function AdminPage() {
           <button onClick={login} className="w-full rounded-xl border border-sibol-green text-sibol-green font-bold py-2.5 text-sm hover:bg-sibol-green hover:text-white">
             Open dashboard
           </button>
-          <a href="/home" className="mt-6 block text-center text-sm opacity-60 hover:opacity-100 hover:underline">
+          <Link href="/home" className="mt-6 block text-center text-sm opacity-60 hover:opacity-100 hover:underline">
             ← Back to site
-          </a>
+          </Link>
         </div>
       </div>
     );
   }
+  if (authed && status === "loading") return <p>Checking…</p>;
   const out = async () => {
     await fetch("/api/admin/login", { method: "DELETE" }).catch(() => {});
     signOut({ callbackUrl: "/" });
@@ -129,14 +137,13 @@ export default function AdminPage() {
                 t.id === tab ? "bg-sibol-cream text-sibol-green font-bold" : "hover:bg-white/10"
               }`}
             >
-              <span aria-hidden>{t.icon}</span>
               <span>{t.id}</span>
             </button>
           ))}
         </nav>
-        <a href="/home" className="hidden md:block mt-auto px-2 pt-4 text-xs opacity-70 hover:opacity-100 hover:underline">
+        <Link href="/home" className="hidden md:block mt-auto px-2 pt-4 text-xs opacity-70 hover:opacity-100 hover:underline">
           ← Back to site
-        </a>
+        </Link>
       </aside>
       <section className="flex-1 min-w-0 md:pl-2">
         <div className="flex items-center gap-3 mb-5">
@@ -169,21 +176,21 @@ export default function AdminPage() {
 }
 
 function Dashboard({ go }: { go: (t: (typeof TABS)[number]["id"]) => void }) {
-  const { data: rep } = useRefresh<{
+  const { data: rep, failed: repFailed } = useRefresh<{
     orders: number;
     revenue: number;
     byStatus: Record<string, number>;
     top: { name: string; qty: number; gross: number }[];
   }>("/api/admin/reports");
   const { data: wall } = useRefresh<{ notes: { id: string }[] }>("/api/admin/wall?status=PENDING");
-  const { data: act } = useRefresh<{
+  const { data: act, failed: actFailed } = useRefresh<{
     events: { id: string; claimCode: string; from: string | null; to: string; actor: string | null; createdAt: string }[];
   }>("/api/admin/activity");
   const cards = [
-    { icon: "🧾", n: rep?.orders ?? "…", label: "Live orders", tab: "Queue" as const },
-    { icon: "💰", n: rep ? peso(rep.revenue) : "…", label: "Revenue", tab: "Reports" as const },
-    { icon: "🌸", n: rep?.byStatus?.PENDING ?? wall?.notes.length ?? "…", label: "Pending claims", tab: "Claim" as const },
-    { icon: "📌", n: wall?.notes.length ?? "…", label: "Wall queue", tab: "Wall" as const },
+    { sw: "bg-sibol-green", n: rep?.orders ?? 0, label: "Live orders", tab: "Queue" as const },
+    { sw: "bg-sibol-gold", n: rep ? peso(rep.revenue) : peso(0), label: "Revenue", tab: "Reports" as const },
+    { sw: "bg-sibol-pink", n: rep?.byStatus?.PENDING ?? wall?.notes.length ?? 0, label: "Pending claims", tab: "Claim" as const },
+    { sw: "bg-sibol-leaf", n: wall?.notes.length ?? 0, label: "Wall queue", tab: "Wall" as const },
   ];
   return (
     <div className="space-y-4">
@@ -195,19 +202,26 @@ function Dashboard({ go }: { go: (t: (typeof TABS)[number]["id"]) => void }) {
             className="rounded-2xl border border-sibol-sand bg-white p-4 text-left hover:shadow-md transition"
           >
             <div className="flex items-start justify-between">
-              <span className="rounded-lg bg-sibol-sand/50 px-2 py-1 text-lg" aria-hidden>
-                {c.icon}
+              <span className={`rounded-lg px-2 py-1.5 ${c.sw}`} aria-hidden>
+                <span className="block h-2.5 w-2.5 rounded-full bg-white/80" />
               </span>
               <span aria-hidden>→</span>
             </div>
-            <div className="font-display text-3xl mt-2">{c.n}</div>
+            {rep ? (
+              <div className="tnum font-display text-3xl mt-2">{c.n}</div>
+            ) : (
+              <div className="mt-2 h-9 w-24 rounded bg-sibol-sand/70 animate-pulse" aria-label="Loading" />
+            )}
             <div className="text-sm opacity-70">{c.label}</div>
           </button>
         ))}
       </div>
+      {repFailed && !rep && (
+        <p className="text-sm text-red-700">Stats aren&apos;t loading — retrying…</p>
+      )}
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="rounded-2xl border border-sibol-sand bg-white p-4">
-          <p className="text-xs font-bold uppercase tracking-[0.15em] opacity-60 mb-3">⚡ Quick actions</p>
+          <p className="text-xs font-bold uppercase tracking-[0.15em] opacity-60 mb-3">Quick actions</p>
           <div className="space-y-1">
             {[
               { label: "Verify a pickup code", tab: "Claim" as const },
@@ -221,7 +235,7 @@ function Dashboard({ go }: { go: (t: (typeof TABS)[number]["id"]) => void }) {
           </div>
         </div>
         <div className="rounded-2xl border border-sibol-sand bg-white p-4">
-          <p className="text-xs font-bold uppercase tracking-[0.15em] opacity-60 mb-3">🕘 Recent activity</p>
+          <p className="text-xs font-bold uppercase tracking-[0.15em] opacity-60 mb-3">Recent activity</p>
           <div className="divide-y divide-sibol-sand/60">
             {(act?.events ?? []).slice(0, 8).map((e) => (
               <div key={e.id} className="flex items-baseline gap-2 py-2 text-sm">
@@ -232,7 +246,14 @@ function Dashboard({ go }: { go: (t: (typeof TABS)[number]["id"]) => void }) {
                 <span className="ml-auto text-xs opacity-50 whitespace-nowrap">{ago(e.createdAt)}</span>
               </div>
             ))}
-            {!act && <p className="text-sm opacity-60">Loading…</p>}
+            {!act && !actFailed && (
+              <div className="space-y-2 py-1" aria-label="Loading activity" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-5 rounded bg-sibol-sand/60 animate-pulse" />
+                ))}
+              </div>
+            )}
+            {actFailed && !act && <p className="text-sm opacity-60">Couldn't load activity — retrying…</p>}
             {act && !act.events.length && <p className="text-sm opacity-60">Nothing yet today.</p>}
           </div>
         </div>
@@ -243,20 +264,30 @@ function Dashboard({ go }: { go: (t: (typeof TABS)[number]["id"]) => void }) {
 
 function useRefresh<T>(url: string) {
   const [data, setData] = useState<T | null>(null);
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
-    const res = await fetch(url);
-    if (res.ok) setData(await res.json());
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        setData(await res.json());
+        setFailed(false);
+      } else {
+        setFailed(true);
+      }
+    } catch {
+      setFailed(true);
+    }
   }, [url]);
   useEffect(() => {
     load();
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, [load]);
-  return { data, load };
+  return { data, load, failed };
 }
 
 function Queue() {
-  const { data, load } = useRefresh<{ orders: Order[] }>("/api/admin/orders");
+  const { data, load, failed } = useRefresh<{ orders: Order[] }>("/api/admin/orders");
   const advance = async (id: string, status: string) => {
     await fetch(`/api/admin/orders/${id}`, {
       method: "PATCH",
@@ -268,6 +299,7 @@ function Queue() {
   const NEXT: Record<string, string> = { PENDING: "CONFIRMED", CONFIRMED: "PREPARING", PREPARING: "READY", READY: "CLAIMED" };
   return (
     <div className="grid gap-2">
+      <p className="text-xs opacity-60">READY orders are handed off in the Claim tab.</p>
       {(data?.orders ?? []).map((o) => (
         <div key={o.id} className="rounded-xl bg-white border border-sibol-sand p-3 text-sm">
           <div className="flex justify-between">
@@ -293,7 +325,9 @@ function Queue() {
           </div>
         </div>
       ))}
-      {!data && <p>Loading…</p>}
+      {!data && !failed && <p>Loading…</p>}
+      {failed && !data && <p className="text-sm opacity-70">Couldn't load the queue — retrying…</p>}
+      {data && !data.orders.length && <p className="text-sm opacity-70">No live orders. New checkouts land here.</p>}
     </div>
   );
 }
@@ -301,25 +335,34 @@ function Queue() {
 function Claim() {
   const [code, setCode] = useState("");
   const [out, setOut] = useState("");
+  const [busy, setBusy] = useState(false);
   const submit = async () => {
-    const res = await fetch("/api/admin/claim", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
-    });
-    const d = await res.json();
-    setOut(res.ok ? `✓ ${d.claimCode} claimed — ${d.guestName} · ${peso(d.total)}` : `✘ ${d.error}`);
+    if (busy || !code.trim()) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const d = await res.json();
+      setOut(res.ok ? `✓ ${d.claimCode} claimed — ${d.guestName} · ${peso(d.total)}` : `✘ ${d.error}`);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div className="max-w-sm">
       <input
         value={code}
         onChange={(e) => setCode(e.target.value.toUpperCase())}
+        onKeyDown={(e) => e.key === "Enter" && submit()}
         placeholder="SB-XXXX"
-        className="w-full rounded-xl border border-sibol-sand bg-white p-3 mb-3 uppercase"
+        aria-label="Pickup code"
+        className="tnum w-full rounded-xl border border-sibol-sand bg-white p-3 mb-3 uppercase outline-none focus:border-sibol-green"
       />
-      <button onClick={submit} className="w-full rounded-xl bg-sibol-green text-white font-bold py-3">
-        Verify & claim 🌸
+      <button onClick={submit} disabled={busy} className="w-full rounded-xl bg-sibol-green text-white font-bold py-3 disabled:opacity-50">
+        {busy ? "Verifying…" : "Verify & claim"}
       </button>
       {out && <p className="mt-3 text-sm">{out}</p>}
     </div>
@@ -328,24 +371,43 @@ function Claim() {
 
 function MenuCtl() {
   const [cats, setCats] = useState<{ products: { id: string; name: string; basePrice: number; available: boolean }[] }[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [flipping, setFlipping] = useState<string | null>(null);
   useEffect(() => {
     fetch("/api/menu")
       .then((r) => r.json())
-      .then((d) => setCats(d.categories));
+      .then((d) => setCats(d.categories))
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   }, []);
   const flip = async (id: string, available: boolean) => {
-    await fetch("/api/admin/menu", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId: id, available: !available }),
-    });
-    setCats((cs) =>
-      cs.map((c) => ({
-        ...c,
-        products: c.products.map((p) => (p.id === id ? { ...p, available: !available } : p)),
-      })),
-    );
+    if (flipping) return;
+    setFlipping(id);
+    try {
+      await fetch("/api/admin/menu", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: id, available: !available }),
+      });
+      setCats((cs) =>
+        cs.map((c) => ({
+          ...c,
+          products: c.products.map((p) => (p.id === id ? { ...p, available: !available } : p)),
+        })),
+      );
+    } finally {
+      setFlipping(null);
+    }
   };
+  if (!loaded) {
+    return (
+      <div className="grid gap-2" aria-label="Loading menu controls" aria-hidden>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-14 rounded-xl bg-white/60 border border-sibol-sand animate-pulse" />
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="grid gap-2">
       {cats.flatMap((c) =>
@@ -356,9 +418,10 @@ function MenuCtl() {
             </span>
             <button
               onClick={() => flip(p.id, p.available)}
-              className={`rounded-full text-xs px-3 py-1.5 ${p.available ? "border" : "bg-sibol-green text-white"}`}
+              disabled={flipping === p.id}
+              className={`rounded-full text-xs px-3 py-1.5 ${p.available ? "border" : "bg-sibol-green text-white"} disabled:opacity-50`}
             >
-              {p.available ? "Hide" : "Show"}
+              {flipping === p.id ? "…" : p.available ? "Hide" : "Show"}
             </button>
           </div>
         )),
@@ -367,32 +430,82 @@ function MenuCtl() {
   );
 }
 
+const WALL_FILTERS = ["PENDING", "APPROVED", "REJECTED"] as const;
+
 function WallMod() {
-  const { data, load } = useRefresh<{ notes: Note[] }>("/api/admin/wall?status=PENDING");
+  const [filter, setFilter] = useState<(typeof WALL_FILTERS)[number]>("PENDING");
+  const [reason, setReason] = useState("");
+  const { data, load, failed } = useRefresh<{ notes: Note[] }>(`/api/admin/wall?status=${filter}`);
   const decide = async (id: string, status: string) => {
     await fetch("/api/admin/wall", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({
+        id,
+        status,
+        reason: status === "REJECTED" && reason.trim() ? reason.trim() : undefined,
+      }),
     });
+    if (status === "REJECTED") setReason("");
     load();
   };
   return (
-    <div className="grid gap-2">
-      {(data?.notes ?? []).map((n) => (
-        <div key={n.id} className="rounded-xl bg-white border border-sibol-sand p-3 text-sm">
-          📌 {n.body}
-          <div className="flex gap-2 mt-2">
-            <button onClick={() => decide(n.id, "APPROVED")} className="rounded-full bg-sibol-green text-white text-xs px-3 py-1.5">
-              Approve
-            </button>
-            <button onClick={() => decide(n.id, "REJECTED")} className="rounded-full border text-xs px-3 py-1.5">
-              Reject
-            </button>
+    <div className="space-y-3">
+      <div className="flex gap-2" role="tablist" aria-label="Moderation queue">
+        {WALL_FILTERS.map((f) => (
+          <button
+            key={f}
+            role="tab"
+            aria-selected={f === filter}
+            onClick={() => setFilter(f)}
+            className={`rounded-full px-4 py-1.5 text-xs font-bold border ${
+              f === filter ? "bg-sibol-green text-white" : "bg-white"
+            }`}
+          >
+            {f.charAt(0) + f.slice(1).toLowerCase()}
+          </button>
+        ))}
+      </div>
+      {filter === "PENDING" && (
+        <input
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={120}
+          placeholder="Reject reason (optional, kept on record)"
+          aria-label="Reject reason"
+          className="w-full rounded-xl border border-sibol-sand bg-white p-2.5 text-sm outline-none focus:border-sibol-green"
+        />
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(data?.notes ?? []).map((n, i) => (
+          <div key={n.id}>
+            <StickyNote body={n.body} color={n.color} handle={n.pseudonym} tilt={tiltFor(n.id, i)} />
+            {filter === "PENDING" && (
+              <div className="flex gap-2 mt-2">
+                <button onClick={() => decide(n.id, "APPROVED")} className="rounded-full bg-sibol-green text-white text-xs font-bold px-4 py-1.5">
+                  Approve
+                </button>
+                <button onClick={() => decide(n.id, "REJECTED")} className="rounded-full border border-sibol-sand bg-white text-xs px-4 py-1.5">
+                  Reject
+                </button>
+              </div>
+            )}
           </div>
+        ))}
+      </div>
+      {!data && !failed && (
+        <div className="grid gap-3 sm:grid-cols-2" aria-label="Loading notes" aria-hidden>
+          {[0, 1].map((i) => (
+            <div key={i} className="h-28 rounded-sm bg-sibol-sand/50 animate-pulse" />
+          ))}
         </div>
-      ))}
-      {data && !data.notes.length && <p className="text-sm opacity-70">Queue empty. 🌱</p>}
+      )}
+      {failed && !data && <p className="text-sm opacity-70">Couldn't load notes — retrying…</p>}
+      {data && !data.notes.length && (
+        <p className="text-sm opacity-70">
+          {filter === "PENDING" ? "Queue empty — nothing waiting for review." : `No ${filter.toLowerCase()} notes.`}
+        </p>
+      )}
     </div>
   );
 }
@@ -401,10 +514,12 @@ const MEMBER_ROLES = ["CUSTOMER", "STAFF", "FLORIST", "ADMIN"] as const;
 
 function Team() {
   const [users, setUsers] = useState<{ id: string; email: string; name: string | null; role: string }[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState("");
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/users");
     if (res.ok) setUsers((await res.json()).users);
+    setLoaded(true);
   }, []);
   useEffect(() => {
     load();
@@ -447,19 +562,20 @@ function Team() {
           </select>
         </div>
       ))}
-      {!users.length && <p>Loading…</p>}
-      {msg && <p className="text-sm text-red-700">{msg}</p>}
+      {loaded && !users.length && <p className="text-sm opacity-70">No members yet — Google sign-ins appear here.</p>}
+      {!loaded && <p>Loading…</p>}
+      {msg && <p className="text-sm text-red-700" role="alert">{msg}</p>}
     </div>
   );
 }
 
-function Reports() {  const { data } = useRefresh<{
+function Reports() {  const { data, failed } = useRefresh<{
     orders: number;
     revenue: number;
     byStatus: Record<string, number>;
     top: { name: string; qty: number; gross: number }[];
   }>("/api/admin/reports");
-  if (!data) return <p>Loading…</p>;
+  if (!data) return <p>{failed ? "Couldn't load reports — retrying…" : "Loading…"}</p>;
   const order = ["PENDING", "CONFIRMED", "PREPARING", "READY", "CLAIMED", "CANCELLED"].filter(
     (s) => data.byStatus[s],
   );

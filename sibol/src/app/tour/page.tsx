@@ -262,7 +262,24 @@ export default function TourPage() {
         ctx.fillRect(-cw / 2 + 5, -chh / 2 + 7, cw, chh);
         ctx.fillStyle = n.color || "#f6e8a0";
         ctx.fillRect(-cw / 2, -chh / 2, cw, chh);
-        ctx.fillStyle = "#333";
+        // Paper depth: shaded bottom edge like the 2D folded corner.
+        ctx.fillStyle = "rgba(67,55,42,0.14)";
+        ctx.fillRect(-cw / 2, chh / 2 - 14, cw, 14);
+        // Pin head: terracotta dot with a light catch, matching 2D notes.
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = "#bb7358";
+        ctx.beginPath();
+        ctx.arc(0, -chh / 2 + 10, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        ctx.beginPath();
+        ctx.arc(-3, -chh / 2 + 7, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#43372a";
         ctx.font = "25px Georgia, serif";
         ctx.textAlign = "left";
         const words = (n.body || "").split(/\s+/);
@@ -282,7 +299,7 @@ export default function TourPage() {
             ctx.fillText(ln, -cw / 2 + 14, -chh / 2 + 38 + li * 30),
           );
         if (n.pseudonym) {
-          ctx.fillStyle = "#666";
+          ctx.fillStyle = "rgba(67,55,42,0.75)";
           ctx.font = "italic 20px Georgia, serif";
           ctx.fillText(
             "— " + n.pseudonym.slice(0, 18),

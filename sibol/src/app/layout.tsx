@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
 import { CartProvider } from "@/components/cart-provider";
 import { AuthSession } from "@/components/session-provider";
@@ -18,9 +19,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <CartProvider>
             <header className="bg-sibol-green text-sibol-cream relative">
               <div className="mx-auto max-w-5xl px-4 py-3 flex items-center gap-3">
-                <a href="/" className="font-display text-2xl font-bold tracking-wide">
+                <Link href="/" className="font-display text-2xl font-bold tracking-wide">
                   Sibol
-                </a>
+                </Link>
                 <span className="text-xs uppercase tracking-[0.2em] opacity-80 hidden sm:inline">
                   Coffee · Flowers
                 </span>

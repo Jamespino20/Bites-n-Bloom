@@ -10,6 +10,14 @@
   --color-sibol-pink: #d9879c;
   --color-sibol-gold: #e4c56e;
   --font-display: Georgia, "Times New Roman", serif;
+  /* Freedom Wall sticky-note palette (shared with the 3D cork board). */
+  --color-note-butter: #f6e8a0;
+  --color-note-blush: #f3c6d4;
+  --color-note-mint: #d9e8c8;
+  --color-note-sky: #d4e6f0;
+  --color-note-lilac: #e3d5f2;
+  --color-note-peach: #f9dcc4;
+  --color-note-ink: #43372a;
 }
 
 body {
@@ -56,4 +64,62 @@ button, a {
   .anim-rise {
     animation: none;
   }
+}
+
+/* Tabular numerals for prices, totals, and codes. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Freedom Wall sticky notes — paper, pin, and folded corner are all CSS. */
+.sticky-note {
+  position: relative;
+  transform: rotate(var(--tilt, 0deg));
+  border-radius: 2px 2px 10px 2px;
+  padding: 1.4rem 1rem 1rem;
+  color: var(--color-note-ink);
+  box-shadow:
+    0 1px 2px rgba(67, 55, 42, 0.22),
+    0 12px 20px -8px rgba(67, 55, 42, 0.35);
+}
+.sticky-note::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85), transparent 45%),
+    var(--color-sibol-terra);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+.sticky-note--flat::before {
+  display: none;
+}
+.sticky-note--flat {
+  padding-top: 1rem;
+}
+.sticky-note::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 8px 0 10px 0;
+  background: linear-gradient(135deg, transparent 50%, rgba(67, 55, 42, 0.16) 50%);
+}
+.sticky-note__body {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.sticky-note__handle {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  font-style: italic;
+  opacity: 0.75;
 }
